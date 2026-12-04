@@ -1,0 +1,2580 @@
+From 3efa57c05576cd038a947ee594334e5decbec2a6 Mon Sep 17 00:00:00 2001
+From: Atelier <atelier@localhost>
+Date: Thu, 3 Dec 2026 00:13:34 +0100
+Subject: [PATCH 1/4] Atelier Sync: branding, theme, settings, 127.0.0.1
+ default and i18n (en/fr/es/pt)
+
+---
+ plugin/src/App/Components/Header.lua        |  17 +-
+ plugin/src/App/StatusPages/Confirming.lua   |  30 +-
+ plugin/src/App/StatusPages/Connected.lua    |  30 +-
+ plugin/src/App/StatusPages/Error.lua        |   6 +-
+ plugin/src/App/StatusPages/NotConnected.lua |  33 +-
+ plugin/src/App/Theme.lua                    |  18 +-
+ plugin/src/Assets.lua                       |   8 +-
+ plugin/src/AtelierI18n.lua                  | 471 ++++++++++++++++++++
+ plugin/src/Config.lua                       |   2 +-
+ plugin/src/Settings.lua                     |  18 +-
+ plugin/src/soundPlayer.lua                  |   4 +-
+ plugin/src/timeUtil.lua                     |  23 +-
+ 12 files changed, 585 insertions(+), 75 deletions(-)
+ create mode 100644 plugin/src/AtelierI18n.lua
+
+diff --git a/plugin/src/App/Components/Header.lua b/plugin/src/App/Components/Header.lua
+index fa8c917..56e6c79 100644
+--- a/plugin/src/App/Components/Header.lua
++++ b/plugin/src/App/Components/Header.lua
+@@ -8,6 +8,8 @@ local Theme = require(Plugin.App.Theme)
+ local Assets = require(Plugin.Assets)
+ local Config = require(Plugin.Config)
+ local Version = require(Plugin.Version)
++local AtelierI18n = require(Plugin.AtelierI18n)
++local t = AtelierI18n.t
+ 
+ local Tooltip = require(Plugin.App.Components.Tooltip)
+ local SlicedImage = require(script.Parent.SlicedImage)
+@@ -53,7 +55,7 @@ local function VersionIndicator(props)
+ 				else nil,
+ 
+ 			VersionText = e("TextLabel", {
+-				Text = Version.display(Config.version),
++				Text = t("header.basedOn", Version.display(Config.version)),
+ 				FontFace = theme.Font.Thin,
+ 				TextSize = theme.TextSize.Body,
+ 				TextColor3 = theme.Header.VersionColor,
+@@ -80,12 +82,15 @@ local function Header(props)
+ 			LayoutOrder = props.layoutOrder,
+ 			BackgroundTransparency = 1,
+ 		}, {
+-			Logo = e("ImageLabel", {
+-				Image = Assets.Images.Logo,
+-				ImageColor3 = theme.Header.LogoColor,
+-				ImageTransparency = props.transparency,
++			Logo = e("TextLabel", {
++				Text = "Atelier Sync",
++				FontFace = theme.Font.Bold,
++				TextSize = theme.TextSize.Large,
++				TextColor3 = theme.Header.LogoColor,
++				TextTransparency = props.transparency,
++				AutomaticSize = Enum.AutomaticSize.X,
+ 
+-				Size = UDim2.new(0, 60, 0, 27),
++				Size = UDim2.new(0, 0, 0, 27),
+ 
+ 				LayoutOrder = 1,
+ 				BackgroundTransparency = 1,
+diff --git a/plugin/src/App/StatusPages/Confirming.lua b/plugin/src/App/StatusPages/Confirming.lua
+index 951df0f..b97f729 100644
+--- a/plugin/src/App/StatusPages/Confirming.lua
++++ b/plugin/src/App/StatusPages/Confirming.lua
+@@ -5,6 +5,8 @@ local Packages = Rojo.Packages
+ local Roact = require(Packages.Roact)
+ 
+ local Settings = require(Plugin.Settings)
++local AtelierI18n = require(Plugin.AtelierI18n)
++local t = AtelierI18n.t
+ local Theme = require(Plugin.App.Theme)
+ local TextButton = require(Plugin.App.Components.TextButton)
+ local StudioPluginGui = require(Plugin.App.Components.Studio.StudioPluginGui)
+@@ -35,10 +37,7 @@ function ConfirmingPage:render()
+ 	return Theme.with(function(theme)
+ 		local pageContent = Roact.createFragment({
+ 			Title = e("TextLabel", {
+-				Text = string.format(
+-					"Sync changes for project '%s':",
+-					self.props.confirmData.serverInfo.projectName or "UNKNOWN"
+-				),
++				Text = t("confirm.title", self.props.confirmData.serverInfo.projectName or t("common.unknown")),
+ 				FontFace = theme.Font.Thin,
+ 				LineHeight = 1.2,
+ 				TextSize = theme.TextSize.Body,
+@@ -78,40 +77,40 @@ function ConfirmingPage:render()
+ 				BackgroundTransparency = 1,
+ 			}, {
+ 				Abort = e(TextButton, {
+-					text = "Abort",
++					text = t("confirm.abort"),
+ 					style = "Bordered",
+ 					transparency = self.props.transparency,
+ 					layoutOrder = 1,
+ 					onClick = self.props.onAbort,
+ 				}, {
+ 					Tip = e(Tooltip.Trigger, {
+-						text = "Stop the connection process",
++						text = t("confirm.abortTip"),
+ 					}),
+ 				}),
+ 
+ 				Reject = if Settings:get("twoWaySync")
+ 					then e(TextButton, {
+-						text = "Reject",
++						text = t("confirm.reject"),
+ 						style = "Bordered",
+ 						transparency = self.props.transparency,
+ 						layoutOrder = 2,
+ 						onClick = self.props.onReject,
+ 					}, {
+ 						Tip = e(Tooltip.Trigger, {
+-							text = "Push Studio changes to the Rojo server",
++							text = t("confirm.rejectTip"),
+ 						}),
+ 					})
+ 					else nil,
+ 
+ 				Accept = e(TextButton, {
+-					text = "Accept",
++					text = t("confirm.accept"),
+ 					style = "Solid",
+ 					transparency = self.props.transparency,
+ 					layoutOrder = 3,
+ 					onClick = self.props.onAccept,
+ 				}, {
+ 					Tip = e(Tooltip.Trigger, {
+-						text = "Pull Rojo server changes to Studio",
++						text = t("confirm.acceptTip"),
+ 					}),
+ 				}),
+ 
+@@ -137,7 +136,7 @@ function ConfirmingPage:render()
+ 			}),
+ 
+ 			StringDiff = e(StudioPluginGui, {
+-				id = "Rojo_ConfirmingStringDiff",
++				id = "Atelier_ConfirmingStringDiff",
+ 				title = "String diff",
+ 				active = self.state.showingStringDiff,
+ 				isEphemeral = true,
+@@ -175,7 +174,7 @@ function ConfirmingPage:render()
+ 			}),
+ 
+ 			TableDiff = e(StudioPluginGui, {
+-				id = "Rojo_ConfirmingTableDiff",
++				id = "Atelier_ConfirmingTableDiff",
+ 				title = "Table diff",
+ 				active = self.state.showingTableDiff,
+ 				isEphemeral = true,
+@@ -215,11 +214,8 @@ function ConfirmingPage:render()
+ 
+ 		if self.props.createPopup then
+ 			return e(StudioPluginGui, {
+-				id = "Rojo_DiffSync",
+-				title = string.format(
+-					"Confirm sync for project '%s':",
+-					self.props.confirmData.serverInfo.projectName or "UNKNOWN"
+-				),
++				id = "Atelier_DiffSync",
++				title = t("confirm.popupTitle", self.props.confirmData.serverInfo.projectName or t("common.unknown")),
+ 				active = true,
+ 				isEphemeral = true,
+ 
+diff --git a/plugin/src/App/StatusPages/Connected.lua b/plugin/src/App/StatusPages/Connected.lua
+index 2a48936..66bd4fa 100644
+--- a/plugin/src/App/StatusPages/Connected.lua
++++ b/plugin/src/App/StatusPages/Connected.lua
+@@ -5,6 +5,8 @@ local Packages = Rojo.Packages
+ local Roact = require(Packages.Roact)
+ 
+ local timeUtil = require(Plugin.timeUtil)
++local AtelierI18n = require(Plugin.AtelierI18n)
++local t = AtelierI18n.t
+ local Theme = require(Plugin.App.Theme)
+ local Assets = require(Plugin.Assets)
+ local PatchSet = require(Plugin.PatchSet)
+@@ -55,12 +57,12 @@ function ChangesViewer:render()
+ 					onClick = self.props.onBack,
+ 				}, {
+ 					Tip = e(Tooltip.Trigger, {
+-						text = "Close",
++						text = t("common.close"),
+ 					}),
+ 				}),
+ 
+ 				Title = e("TextLabel", {
+-					Text = "Sync",
++					Text = t("changes.syncTitle"),
+ 					FontFace = theme.Font.Main,
+ 					TextSize = theme.TextSize.Large,
+ 					TextXAlignment = Enum.TextXAlignment.Left,
+@@ -72,7 +74,7 @@ function ChangesViewer:render()
+ 				}),
+ 
+ 				Subtitle = e("TextLabel", {
+-					Text = DateTime.fromUnixTimestamp(self.props.patchData.timestamp):FormatLocalTime("LTS", "en-us"),
++					Text = DateTime.fromUnixTimestamp(self.props.patchData.timestamp):FormatLocalTime("LTS", AtelierI18n.locale()),
+ 					TextXAlignment = Enum.TextXAlignment.Left,
+ 					FontFace = theme.Font.Thin,
+ 					TextSize = theme.TextSize.Medium,
+@@ -92,8 +94,8 @@ function ChangesViewer:render()
+ 					AnchorPoint = Vector2.new(1, 0.5),
+ 				}, {
+ 					Tooltip = e(Tooltip.Trigger, {
+-						text = `{applied} changes applied`
+-							.. (if unapplied > 0 then `, {unapplied} changes failed` else ""),
++						text = t("changes.applied", applied)
++							.. (if unapplied > 0 then t("changes.failed", unapplied) else ""),
+ 					}),
+ 					Content = e("Frame", {
+ 						BackgroundTransparency = 1,
+@@ -389,7 +391,7 @@ function ConnectedPage:render()
+ 						CornerRadius = UDim.new(0, 5),
+ 					}),
+ 					Tooltip = e(Tooltip.Trigger, {
+-						text = if self.state.renderChanges then "Hide changes" else "View changes",
++						text = if self.state.renderChanges then t("changes.hide") else t("changes.show"),
+ 					}),
+ 					Content = e("Frame", {
+ 						BackgroundTransparency = 1,
+@@ -449,26 +451,26 @@ function ConnectedPage:render()
+ 				ZIndex = 2,
+ 			}, {
+ 				Settings = e(TextButton, {
+-					text = "Settings",
++					text = t("common.settings"),
+ 					style = "Bordered",
+ 					transparency = self.props.transparency,
+ 					layoutOrder = 1,
+ 					onClick = self.props.onNavigateSettings,
+ 				}, {
+ 					Tip = e(Tooltip.Trigger, {
+-						text = "View and modify plugin settings",
++						text = t("common.settingsTip"),
+ 					}),
+ 				}),
+ 
+ 				Disconnect = e(TextButton, {
+-					text = "Disconnect",
++					text = t("common.disconnect"),
+ 					style = "Solid",
+ 					transparency = self.props.transparency,
+ 					layoutOrder = 2,
+ 					onClick = self.props.onDisconnect,
+ 				}, {
+ 					Tip = e(Tooltip.Trigger, {
+-						text = "Disconnect from the Rojo sync server",
++						text = t("common.disconnectTip"),
+ 					}),
+ 				}),
+ 
+@@ -481,8 +483,8 @@ function ConnectedPage:render()
+ 			}),
+ 
+ 			ChangesViewer = e(StudioPluginGui, {
+-				id = "Rojo_ChangesViewer",
+-				title = "View changes",
++				id = "Atelier_ChangesViewer",
++				title = t("changes.title"),
+ 				active = self.state.renderChanges,
+ 				isEphemeral = true,
+ 
+@@ -536,7 +538,7 @@ function ConnectedPage:render()
+ 			}),
+ 
+ 			StringDiff = e(StudioPluginGui, {
+-				id = "Rojo_ConnectedStringDiff",
++				id = "Atelier_ConnectedStringDiff",
+ 				title = "String diff",
+ 				active = self.state.showingStringDiff,
+ 				isEphemeral = true,
+@@ -574,7 +576,7 @@ function ConnectedPage:render()
+ 			}),
+ 
+ 			TableDiff = e(StudioPluginGui, {
+-				id = "Rojo_ConnectedTableDiff",
++				id = "Atelier_ConnectedTableDiff",
+ 				title = "Table diff",
+ 				active = self.state.showingTableDiff,
+ 				isEphemeral = true,
+diff --git a/plugin/src/App/StatusPages/Error.lua b/plugin/src/App/StatusPages/Error.lua
+index c6c6914..c596640 100644
+--- a/plugin/src/App/StatusPages/Error.lua
++++ b/plugin/src/App/StatusPages/Error.lua
+@@ -5,6 +5,8 @@ local Packages = Rojo.Packages
+ local Roact = require(Packages.Roact)
+ 
+ local Theme = require(Plugin.App.Theme)
++local AtelierI18n = require(Plugin.AtelierI18n)
++local t = AtelierI18n.t
+ local getTextBoundsAsync = require(Plugin.App.getTextBoundsAsync)
+ 
+ local TextButton = require(Plugin.App.Components.TextButton)
+@@ -128,14 +130,14 @@ function ErrorPage:render()
+ 			BackgroundTransparency = 1,
+ 		}, {
+ 			Close = e(TextButton, {
+-				text = "Okay",
++				text = t("error.ok"),
+ 				style = "Bordered",
+ 				transparency = self.props.transparency,
+ 				layoutOrder = 1,
+ 				onClick = self.props.onClose,
+ 			}, {
+ 				Tip = e(Tooltip.Trigger, {
+-					text = "Dismiss message",
++					text = t("error.dismissTip"),
+ 				}),
+ 			}),
+ 
+diff --git a/plugin/src/App/StatusPages/NotConnected.lua b/plugin/src/App/StatusPages/NotConnected.lua
+index aabf764..9f9cbbc 100644
+--- a/plugin/src/App/StatusPages/NotConnected.lua
++++ b/plugin/src/App/StatusPages/NotConnected.lua
+@@ -5,6 +5,8 @@ local Packages = Rojo.Packages
+ local Roact = require(Packages.Roact)
+ 
+ local Config = require(Plugin.Config)
++local AtelierI18n = require(Plugin.AtelierI18n)
++local t = AtelierI18n.t
+ 
+ local Theme = require(Plugin.App.Theme)
+ local BorderedContainer = require(Plugin.App.Components.BorderedContainer)
+@@ -97,42 +99,61 @@ function NotConnectedPage:render()
+ 			layoutOrder = 1,
+ 		}),
+ 
++		-- Atelier : explication quand la synchro attend la réouverture d'Atelier.
++		Hint = if self.props.hint
++			then Theme.with(function(theme)
++				return e("TextLabel", {
++					Text = self.props.hint,
++					FontFace = theme.Font.Main,
++					TextSize = theme.TextSize.Body,
++					TextColor3 = theme.SubTextColor,
++					TextTransparency = self.props.transparency,
++					TextWrapped = true,
++					TextXAlignment = Enum.TextXAlignment.Left,
++					BackgroundTransparency = 1,
++					Size = UDim2.new(1, 0, 0, 0),
++					AutomaticSize = Enum.AutomaticSize.Y,
++					LayoutOrder = 2,
++				})
++			end)
++			else nil,
++
+ 		AddressEntry = e(AddressEntry, {
+ 			host = self.props.host,
+ 			port = self.props.port,
+ 			onHostChange = self.props.onHostChange,
+ 			onPortChange = self.props.onPortChange,
+ 			transparency = self.props.transparency,
+-			layoutOrder = 2,
++			layoutOrder = 3,
+ 		}),
+ 
+ 		Buttons = e("Frame", {
+ 			Size = UDim2.new(1, 0, 0, 34),
+-			LayoutOrder = 3,
++			LayoutOrder = 4,
+ 			BackgroundTransparency = 1,
+ 			ZIndex = 2,
+ 		}, {
+ 			Settings = e(TextButton, {
+-				text = "Settings",
++				text = t("common.settings"),
+ 				style = "Bordered",
+ 				transparency = self.props.transparency,
+ 				layoutOrder = 1,
+ 				onClick = self.props.onNavigateSettings,
+ 			}, {
+ 				Tip = e(Tooltip.Trigger, {
+-					text = "View and modify plugin settings",
++					text = t("common.settingsTip"),
+ 				}),
+ 			}),
+ 
+ 			Connect = e(TextButton, {
+-				text = "Connect",
++				text = t("common.connect"),
+ 				style = "Solid",
+ 				transparency = self.props.transparency,
+ 				layoutOrder = 2,
+ 				onClick = self.props.onConnect,
+ 			}, {
+ 				Tip = e(Tooltip.Trigger, {
+-					text = "Connect to a Rojo sync server",
++					text = t("common.connectTip"),
+ 				}),
+ 			}),
+ 
+diff --git a/plugin/src/App/Theme.lua b/plugin/src/App/Theme.lua
+index 09e3bd5..9736c62 100644
+--- a/plugin/src/App/Theme.lua
++++ b/plugin/src/App/Theme.lua
+@@ -23,7 +23,9 @@ local Roact = require(Packages.Roact)
+ 
+ local strict = require(script.Parent.Parent.strict)
+ 
+-local BRAND_COLOR = Color3.fromHex("E13835")
++-- Atelier : accent de la palette Atelier, selon le thème de Studio.
++local BRAND_DARK = Color3.fromHex("7C9BFF")
++local BRAND_LIGHT = Color3.fromHex("2F5BEA")
+ 
+ local Context = Roact.createContext({})
+ 
+@@ -34,13 +36,15 @@ function StudioProvider:updateTheme()
+ 	local studioTheme = getStudio().Theme
+ 
+ 	local isDark = studioTheme.Name == "Dark"
++	local BRAND_COLOR = if isDark then BRAND_DARK else BRAND_LIGHT
++	local ON_BRAND = if isDark then Color3.fromHex("0B1020") else Color3.fromHex("FFFFFF")
+ 
+ 	local theme = strict(studioTheme.Name .. "Theme", {
+ 		Font = {
+-			Main = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
+-			Bold = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
++			Main = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
++			Bold = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
+ 			Thin = Font.new(
+-				"rbxasset://fonts/families/Montserrat.json",
++				"rbxasset://fonts/families/BuilderSans.json",
+ 				Enum.FontWeight.Regular,
+ 				Enum.FontStyle.Normal
+ 			),
+@@ -67,11 +71,11 @@ function StudioProvider:updateTheme()
+ 				ActionFillColor = Color3.fromHex("FFFFFF"),
+ 				ActionFillTransparency = 0.8,
+ 				Enabled = {
+-					TextColor = Color3.fromHex("FFFFFF"),
++					TextColor = ON_BRAND,
+ 					BackgroundColor = BRAND_COLOR,
+ 				},
+ 				Disabled = {
+-					TextColor = Color3.fromHex("FFFFFF"),
++					TextColor = ON_BRAND,
+ 					BackgroundColor = BRAND_COLOR,
+ 				},
+ 			},
+@@ -103,7 +107,7 @@ function StudioProvider:updateTheme()
+ 		Checkbox = {
+ 			Active = {
+ 				-- Active checkboxes use brand theming, not Studio theming.
+-				IconColor = Color3.fromHex("FFFFFF"),
++				IconColor = ON_BRAND,
+ 				BackgroundColor = BRAND_COLOR,
+ 			},
+ 			Inactive = {
+diff --git a/plugin/src/Assets.lua b/plugin/src/Assets.lua
+index c2c168e..52c3b13 100644
+--- a/plugin/src/Assets.lua
++++ b/plugin/src/Assets.lua
+@@ -16,10 +16,10 @@ local Assets = {
+ 		},
+ 	},
+ 	Images = {
+-		Logo = "rbxassetid://5990772764",
+-		PluginButton = "rbxassetid://3405341609",
+-		PluginButtonConnected = "rbxassetid://9529783993",
+-		PluginButtonWarning = "rbxassetid://9529784530",
++		Logo = "", -- Atelier : pas le logo Rojo (marque)
++		PluginButton = "",
++		PluginButtonConnected = "",
++		PluginButtonWarning = "",
+ 		Icons = {
+ 			Close = "rbxassetid://6012985953",
+ 			Back = "rbxassetid://6017213752",
+diff --git a/plugin/src/AtelierI18n.lua b/plugin/src/AtelierI18n.lua
+new file mode 100644
+index 0000000..9e22ef7
+--- /dev/null
++++ b/plugin/src/AtelierI18n.lua
+@@ -0,0 +1,471 @@
++--[[
++	Atelier Sync : textes du plugin dans la langue de l'app Atelier (fork Rojo, MPL 2.0).
++
++	La langue vient de l'annuaire d'Atelier (champ `lang`). La dernière connue est
++	gardée dans les réglages du plugin, pour que Studio ouvert sans Atelier parle
++	quand même la bonne langue. Anglais si rien n'est connu.
++
++	Les textes sont lus au moment où l'interface est construite : un changement de
++	langue apparaît au prochain rendu (l'App se redessine quand le réglage change).
++]]
++
++local Rojo = script:FindFirstAncestor("Rojo")
++local Plugin = Rojo.Plugin
++
++local Settings = require(Plugin.Settings)
++
++local AtelierI18n = {}
++
++AtelierI18n.LANGUAGES = { "en", "fr", "es", "pt" }
++
++-- Pour DateTime:FormatLocalTime.
++local LOCALES = { en = "en-us", fr = "fr-fr", es = "es-es", pt = "pt-br" }
++
++local STRINGS = {
++	en = {
++		["common.close"] = "Close",
++		["common.later"] = "Later",
++		["common.unknown"] = "unknown",
++		["common.settings"] = "Settings",
++		["common.settingsTip"] = "View and change plugin settings",
++		["common.connect"] = "Connect",
++		["common.connectTip"] = "Connect to an Atelier project",
++		["common.disconnect"] = "Disconnect",
++		["common.disconnectTip"] = "Stop syncing with the Atelier project",
++
++		["header.basedOn"] = "based on Rojo %s · MPL 2.0",
++		["toolbar.tooltip"] = "Show or hide Atelier Sync (based on Rojo)",
++		["action.toggleTitle"] = "Atelier Sync: connect/disconnect",
++		["action.toggleDesc"] = "Connects or disconnects Atelier sync",
++		["action.connectTitle"] = "Atelier Sync: connect",
++		["action.connectDesc"] = "Connects Atelier sync",
++		["action.disconnectTitle"] = "Atelier Sync: disconnect",
++		["action.disconnectDesc"] = "Disconnects Atelier sync",
++
++		["confirm.title"] = "Changes for project “%s”:",
++		["confirm.popupTitle"] = "Confirm sync for project “%s”",
++		["confirm.abort"] = "Cancel",
++		["confirm.abortTip"] = "Don't connect this place",
++		["confirm.reject"] = "Reject",
++		["confirm.rejectTip"] = "Keep the Studio version",
++		["confirm.accept"] = "Accept",
++		["confirm.acceptTip"] = "Put the project's code into Studio",
++		["confirm.prompt"] = "Accept or cancel the first sync of this place.",
++		["hint.declined"] = "Sync paused for “%s”: it would have removed objects from Studio.",
++		["offer.declined"] = "Sync for “%s” is paused because it would remove objects that exist only in Studio. Link again to see the request.",
++		["confirm.lostObjects"] = "The sync would remove from Studio %d object(s) that aren't in the project's files: %s. Accept deletes them; Cancel keeps everything (the sync stays off).",
++		["confirm.promptTwoWay"] = "Accept, reject or cancel the first sync of this place.",
++		["confirm.scriptsWarning"] = "Careful: this change would remove %d scripts from Studio. Check the list; if in doubt, cancel.",
++
++		["changes.title"] = "Changes",
++		["changes.show"] = "View changes",
++		["changes.hide"] = "Hide changes",
++		["changes.syncTitle"] = "Sync",
++		["changes.applied"] = "%d changes applied",
++		["changes.failed"] = ", %d changes failed",
++
++		["error.ok"] = "OK",
++		["error.dismissTip"] = "Dismiss message",
++		["error.noAnswer"] = "Atelier isn't responding. Open Atelier and your project, then try again.",
++
++		["time.justNow"] = "just now",
++		["time.seconds"] = "%d seconds ago",
++		["time.year"] = "%d year ago",
++		["time.years"] = "%d years ago",
++		["time.month"] = "%d month ago",
++		["time.months"] = "%d months ago",
++		["time.week"] = "%d week ago",
++		["time.weeks"] = "%d weeks ago",
++		["time.day"] = "%d day ago",
++		["time.days"] = "%d days ago",
++		["time.hour"] = "%d hour ago",
++		["time.hours"] = "%d hours ago",
++		["time.minute"] = "%d minute ago",
++		["time.minutes"] = "%d minutes ago",
++
++		["undo.text"] = "You undid “%s”.\nIf that wasn't intended, redo it.",
++		["undo.redo"] = "Redo",
++		["reconnect.found"] = "Reconnecting to project “%s”…",
++		["reminder.serving"] = "Project “%s” is available at %s:%s.\nDo you want to connect?",
++		["reminder.prior"] = "You synced project “%s” with this place %s.\nOpen it in Atelier to connect again.",
++		["reminder.forget"] = "Forget",
++
++		["import.offer"] = "Atelier: send this place's scripts to project “%s”? Your place won't be changed.",
++		["import.button"] = "Import",
++		["import.sending"] = "Sending scripts to Atelier…",
++		["import.skipped"] = " Not sent (see Output): %s.",
++		["import.incomplete"] = "Couldn't send %s (see Output). Nothing was imported: try again.",
++		["import.done"] = "%d scripts sent. Atelier is setting up the project, then this place will connect by itself.%s",
++		["import.failed"] = "Import failed: %s",
++		["import.bridgeError"] = "the bridge answered %d: %s",
++
++		["link.button"] = "Link",
++		["hint.closed"] = "Atelier is closed. Open Atelier and your project: this place will reconnect by itself.",
++		["hint.requested"] = "Atelier asks to connect this place to project “%s”.",
++		["offer.requested"] = "Atelier: connect this place to project “%s”? Its code will be synced here.",
++		["hint.linkedNotOpen"] = "This place is linked to project “%s”. Open that project in Atelier and it will connect automatically.",
++		["hint.openProject"] = "Open your project in Atelier, then click “Connect Studio”.",
++		["offer.relink"] = "This place is linked to project “%s”, which isn't open in Atelier. Link it to project “%s” instead?",
++		["offer.link"] = "Atelier: link this place to project “%s”? Its code will sync here automatically.",
++		["hint.linkedOther"] = "Linked to “%s” (not open). Open project: “%s”.",
++		["hint.oneOpen"] = "Project open in Atelier: “%s”. Click “Link” to connect this place.",
++		["hint.several"] = "Several projects are open in Atelier: click “Connect Studio” in the right one.",
++
++		["sync.locked"] = "Can't sync: %s is already syncing this place",
++		["sync.connecting"] = "Connecting to the project…",
++		["sync.connected"] = "Connected to project “%s” (%s).",
++		["sync.atelierClosed"] = "Atelier was closed. Reopen it and syncing will resume by itself.",
++		["sync.stopped"] = "Sync stopped.",
++		["sync.computing"] = "Computing changes…",
++
++		["bridge.recordInsert"] = "Atelier: insert an asset",
++		["bridge.recordAgent"] = "Atelier: agent action",
++	},
++
++	fr = {
++		["common.close"] = "Fermer",
++		["common.later"] = "Plus tard",
++		["common.unknown"] = "inconnu",
++		["common.settings"] = "Réglages",
++		["common.settingsTip"] = "Voir et modifier les réglages du plugin",
++		["common.connect"] = "Connecter",
++		["common.connectTip"] = "Se connecter à un projet Atelier",
++		["common.disconnect"] = "Déconnecter",
++		["common.disconnectTip"] = "Arrêter la synchro avec le projet Atelier",
++
++		["header.basedOn"] = "basé sur Rojo %s · MPL 2.0",
++		["toolbar.tooltip"] = "Afficher ou masquer Atelier Sync (basé sur Rojo)",
++		["action.toggleTitle"] = "Atelier Sync : connecter/déconnecter",
++		["action.toggleDesc"] = "Connecte ou déconnecte la synchro Atelier",
++		["action.connectTitle"] = "Atelier Sync : connecter",
++		["action.connectDesc"] = "Connecte la synchro Atelier",
++		["action.disconnectTitle"] = "Atelier Sync : déconnecter",
++		["action.disconnectDesc"] = "Déconnecte la synchro Atelier",
++
++		["confirm.title"] = "Changements pour le projet « %s » :",
++		["confirm.popupTitle"] = "Confirmer la synchro du projet « %s »",
++		["confirm.abort"] = "Annuler",
++		["confirm.abortTip"] = "Ne pas connecter cette place",
++		["confirm.reject"] = "Refuser",
++		["confirm.rejectTip"] = "Garder la version de Studio",
++		["confirm.accept"] = "Accepter",
++		["confirm.acceptTip"] = "Mettre le code du projet dans Studio",
++		["confirm.prompt"] = "Accepte ou annule la première synchro de cette place.",
++		["hint.declined"] = "Synchro de « %s » en pause : elle aurait retiré des objets de Studio.",
++		["offer.declined"] = "La synchro de « %s » est en pause : elle retirerait des objets qui n'existent que dans Studio. Lier à nouveau pour revoir la demande.",
++		["confirm.lostObjects"] = "La synchro retirerait de Studio %d objet(s) absents des fichiers du projet : %s. Accepter les supprime ; Annuler garde tout (la synchro reste coupée).",
++		["confirm.promptTwoWay"] = "Accepte, refuse ou annule la première synchro de cette place.",
++		["confirm.scriptsWarning"] = "Attention : ce changement retirerait %d scripts de Studio. Vérifie la liste ; dans le doute, annule.",
++
++		["changes.title"] = "Changements",
++		["changes.show"] = "Voir les changements",
++		["changes.hide"] = "Masquer les changements",
++		["changes.syncTitle"] = "Synchro",
++		["changes.applied"] = "%d changements appliqués",
++		["changes.failed"] = ", %d en échec",
++
++		["error.ok"] = "OK",
++		["error.dismissTip"] = "Fermer le message",
++		["error.noAnswer"] = "Atelier ne répond pas. Ouvre Atelier et ton projet, puis réessaie.",
++
++		["time.justNow"] = "à l'instant",
++		["time.seconds"] = "il y a %d s",
++		["time.year"] = "il y a %d an",
++		["time.years"] = "il y a %d ans",
++		["time.month"] = "il y a %d mois",
++		["time.months"] = "il y a %d mois",
++		["time.week"] = "il y a %d semaine",
++		["time.weeks"] = "il y a %d semaines",
++		["time.day"] = "il y a %d jour",
++		["time.days"] = "il y a %d jours",
++		["time.hour"] = "il y a %d heure",
++		["time.hours"] = "il y a %d heures",
++		["time.minute"] = "il y a %d minute",
++		["time.minutes"] = "il y a %d minutes",
++
++		["undo.text"] = "Tu as annulé « %s ».\nSi ce n'était pas voulu, rétablis-le.",
++		["undo.redo"] = "Rétablir",
++		["reconnect.found"] = "Reconnexion au projet « %s »…",
++		["reminder.serving"] = "Le projet « %s » est disponible sur %s:%s.\nTu veux te connecter ?",
++		["reminder.prior"] = "Tu as synchronisé le projet « %s » avec cette place %s.\nOuvre-le dans Atelier pour te reconnecter.",
++		["reminder.forget"] = "Oublier",
++
++		["import.offer"] = "Atelier : envoyer les scripts de cette place au projet « %s » ? Ta place n'est pas modifiée.",
++		["import.button"] = "Importer",
++		["import.sending"] = "Envoi des scripts à Atelier…",
++		["import.skipped"] = " Non envoyés (voir Output) : %s.",
++		["import.incomplete"] = "Envoi impossible : %s (voir Output). Rien n'a été importé : réessaie.",
++		["import.done"] = "%d scripts envoyés. Atelier prépare le projet, puis la place se connectera toute seule.%s",
++		["import.failed"] = "Import impossible : %s",
++		["import.bridgeError"] = "le pont a répondu %d : %s",
++
++		["link.button"] = "Lier",
++		["hint.closed"] = "Atelier est fermé. Ouvre Atelier et ton projet : la place se reconnectera toute seule.",
++		["hint.requested"] = "Atelier demande de connecter cette place au projet « %s ».",
++		["offer.requested"] = "Atelier : connecter cette place au projet « %s » ? Son code y sera synchronisé.",
++		["hint.linkedNotOpen"] = "Place liée au projet « %s ». Ouvre ce projet dans Atelier : la connexion sera automatique.",
++		["hint.openProject"] = "Ouvre ton projet dans Atelier, puis clique sur « Connecter Studio ».",
++		["offer.relink"] = "Cette place est liée au projet « %s », qui n'est pas ouvert dans Atelier. La lier plutôt au projet « %s » ?",
++		["offer.link"] = "Atelier : lier cette place au projet « %s » ? Son code y sera synchronisé automatiquement.",
++		["hint.linkedOther"] = "Place liée à « %s » (pas ouvert). Projet ouvert : « %s ».",
++		["hint.oneOpen"] = "Projet ouvert dans Atelier : « %s ». Clique sur « Lier » pour connecter cette place.",
++		["hint.several"] = "Plusieurs projets sont ouverts dans Atelier : clique sur « Connecter Studio » dans le bon projet.",
++
++		["sync.locked"] = "Synchro impossible : %s synchronise déjà cette place",
++		["sync.connecting"] = "Connexion au projet…",
++		["sync.connected"] = "Connecté au projet « %s » (%s).",
++		["sync.atelierClosed"] = "Atelier a été fermé. Rouvre-le : la synchro reprendra toute seule.",
++		["sync.stopped"] = "Synchro arrêtée.",
++		["sync.computing"] = "Calcul des changements…",
++
++		["bridge.recordInsert"] = "Atelier : insertion d'un asset",
++		["bridge.recordAgent"] = "Atelier : action de l'agent",
++	},
++
++	es = {
++		["common.close"] = "Cerrar",
++		["common.later"] = "Más tarde",
++		["common.unknown"] = "desconocido",
++		["common.settings"] = "Ajustes",
++		["common.settingsTip"] = "Ver y cambiar los ajustes del plugin",
++		["common.connect"] = "Conectar",
++		["common.connectTip"] = "Conectarte a un proyecto de Atelier",
++		["common.disconnect"] = "Desconectar",
++		["common.disconnectTip"] = "Dejar de sincronizar con el proyecto de Atelier",
++
++		["header.basedOn"] = "basado en Rojo %s · MPL 2.0",
++		["toolbar.tooltip"] = "Mostrar u ocultar Atelier Sync (basado en Rojo)",
++		["action.toggleTitle"] = "Atelier Sync: conectar/desconectar",
++		["action.toggleDesc"] = "Conecta o desconecta la sincronización de Atelier",
++		["action.connectTitle"] = "Atelier Sync: conectar",
++		["action.connectDesc"] = "Conecta la sincronización de Atelier",
++		["action.disconnectTitle"] = "Atelier Sync: desconectar",
++		["action.disconnectDesc"] = "Desconecta la sincronización de Atelier",
++
++		["confirm.title"] = "Cambios del proyecto «%s»:",
++		["confirm.popupTitle"] = "Confirmar la sincronización del proyecto «%s»",
++		["confirm.abort"] = "Cancelar",
++		["confirm.abortTip"] = "No conectar este place",
++		["confirm.reject"] = "Rechazar",
++		["confirm.rejectTip"] = "Mantener la versión de Studio",
++		["confirm.accept"] = "Aceptar",
++		["confirm.acceptTip"] = "Poner el código del proyecto en Studio",
++		["confirm.prompt"] = "Acepta o cancela la primera sincronización de este place.",
++		["hint.declined"] = "Sincronización de «%s» en pausa: habría quitado objetos de Studio.",
++		["offer.declined"] = "La sincronización de «%s» está en pausa porque quitaría objetos que solo existen en Studio. Vincula de nuevo para ver la petición.",
++		["confirm.lostObjects"] = "La sincronización quitaría de Studio %d objeto(s) que no están en los archivos del proyecto: %s. Aceptar los borra; Cancelar lo conserva todo (la sincronización queda desactivada).",
++		["confirm.promptTwoWay"] = "Acepta, rechaza o cancela la primera sincronización de este place.",
++		["confirm.scriptsWarning"] = "Cuidado: este cambio quitaría %d scripts de Studio. Revisa la lista; si tienes dudas, cancela.",
++
++		["changes.title"] = "Cambios",
++		["changes.show"] = "Ver los cambios",
++		["changes.hide"] = "Ocultar los cambios",
++		["changes.syncTitle"] = "Sincronización",
++		["changes.applied"] = "%d cambios aplicados",
++		["changes.failed"] = ", %d fallidos",
++
++		["error.ok"] = "OK",
++		["error.dismissTip"] = "Cerrar el mensaje",
++		["error.noAnswer"] = "Atelier no responde. Abre Atelier y tu proyecto, y vuelve a intentarlo.",
++
++		["time.justNow"] = "justo ahora",
++		["time.seconds"] = "hace %d s",
++		["time.year"] = "hace %d año",
++		["time.years"] = "hace %d años",
++		["time.month"] = "hace %d mes",
++		["time.months"] = "hace %d meses",
++		["time.week"] = "hace %d semana",
++		["time.weeks"] = "hace %d semanas",
++		["time.day"] = "hace %d día",
++		["time.days"] = "hace %d días",
++		["time.hour"] = "hace %d hora",
++		["time.hours"] = "hace %d horas",
++		["time.minute"] = "hace %d minuto",
++		["time.minutes"] = "hace %d minutos",
++
++		["undo.text"] = "Deshiciste «%s».\nSi no era tu intención, rehazlo.",
++		["undo.redo"] = "Rehacer",
++		["reconnect.found"] = "Reconectando al proyecto «%s»…",
++		["reminder.serving"] = "El proyecto «%s» está disponible en %s:%s.\n¿Quieres conectarte?",
++		["reminder.prior"] = "Sincronizaste el proyecto «%s» con este place %s.\nÁbrelo en Atelier para volver a conectarte.",
++		["reminder.forget"] = "Olvidar",
++
++		["import.offer"] = "Atelier: ¿enviar los scripts de este place al proyecto «%s»? Tu place no se modifica.",
++		["import.button"] = "Importar",
++		["import.sending"] = "Enviando los scripts a Atelier…",
++		["import.skipped"] = " No enviados (mira Output): %s.",
++		["import.incomplete"] = "No se pudo enviar %s (mira Output). No se importó nada: vuelve a intentarlo.",
++		["import.done"] = "%d scripts enviados. Atelier está preparando el proyecto y luego este place se conectará solo.%s",
++		["import.failed"] = "No se pudo importar: %s",
++		["import.bridgeError"] = "el puente respondió %d: %s",
++
++		["link.button"] = "Vincular",
++		["hint.closed"] = "Atelier está cerrado. Abre Atelier y tu proyecto: este place se volverá a conectar solo.",
++		["hint.requested"] = "Atelier pide conectar este place al proyecto «%s».",
++		["offer.requested"] = "Atelier: ¿conectar este place al proyecto «%s»? Su código se sincronizará aquí.",
++		["hint.linkedNotOpen"] = "Este place está vinculado al proyecto «%s». Abre ese proyecto en Atelier y se conectará solo.",
++		["hint.openProject"] = "Abre tu proyecto en Atelier y haz clic en «Conectar Studio».",
++		["offer.relink"] = "Este place está vinculado al proyecto «%s», que no está abierto en Atelier. ¿Vincularlo mejor al proyecto «%s»?",
++		["offer.link"] = "Atelier: ¿vincular este place al proyecto «%s»? Su código se sincronizará aquí automáticamente.",
++		["hint.linkedOther"] = "Vinculado a «%s» (no está abierto). Proyecto abierto: «%s».",
++		["hint.oneOpen"] = "Proyecto abierto en Atelier: «%s». Haz clic en «Vincular» para conectar este place.",
++		["hint.several"] = "Hay varios proyectos abiertos en Atelier: haz clic en «Conectar Studio» en el proyecto correcto.",
++
++		["sync.locked"] = "No se puede sincronizar: %s ya está sincronizando este place",
++		["sync.connecting"] = "Conectando al proyecto…",
++		["sync.connected"] = "Conectado al proyecto «%s» (%s).",
++		["sync.atelierClosed"] = "Atelier se cerró. Vuelve a abrirlo y la sincronización seguirá sola.",
++		["sync.stopped"] = "Sincronización detenida.",
++		["sync.computing"] = "Calculando los cambios…",
++
++		["bridge.recordInsert"] = "Atelier: insertar un asset",
++		["bridge.recordAgent"] = "Atelier: acción del agente",
++	},
++
++	pt = {
++		["common.close"] = "Fechar",
++		["common.later"] = "Mais tarde",
++		["common.unknown"] = "desconhecido",
++		["common.settings"] = "Configurações",
++		["common.settingsTip"] = "Ver e alterar as configurações do plugin",
++		["common.connect"] = "Conectar",
++		["common.connectTip"] = "Conectar a um projeto do Atelier",
++		["common.disconnect"] = "Desconectar",
++		["common.disconnectTip"] = "Parar a sincronização com o projeto do Atelier",
++
++		["header.basedOn"] = "baseado no Rojo %s · MPL 2.0",
++		["toolbar.tooltip"] = "Mostrar ou ocultar o Atelier Sync (baseado no Rojo)",
++		["action.toggleTitle"] = "Atelier Sync: conectar/desconectar",
++		["action.toggleDesc"] = "Conecta ou desconecta a sincronização do Atelier",
++		["action.connectTitle"] = "Atelier Sync: conectar",
++		["action.connectDesc"] = "Conecta a sincronização do Atelier",
++		["action.disconnectTitle"] = "Atelier Sync: desconectar",
++		["action.disconnectDesc"] = "Desconecta a sincronização do Atelier",
++
++		["confirm.title"] = "Alterações do projeto “%s”:",
++		["confirm.popupTitle"] = "Confirmar a sincronização do projeto “%s”",
++		["confirm.abort"] = "Cancelar",
++		["confirm.abortTip"] = "Não conectar este place",
++		["confirm.reject"] = "Recusar",
++		["confirm.rejectTip"] = "Manter a versão do Studio",
++		["confirm.accept"] = "Aceitar",
++		["confirm.acceptTip"] = "Colocar o código do projeto no Studio",
++		["confirm.prompt"] = "Aceite ou cancele a primeira sincronização deste place.",
++		["hint.declined"] = "Sincronização de “%s” pausada: ela teria removido objetos do Studio.",
++		["offer.declined"] = "A sincronização de “%s” está pausada porque removeria objetos que só existem no Studio. Vincule de novo para ver o pedido.",
++		["confirm.lostObjects"] = "A sincronização removeria do Studio %d objeto(s) que não estão nos arquivos do projeto: %s. Aceitar os apaga; Cancelar mantém tudo (a sincronização fica desligada).",
++		["confirm.promptTwoWay"] = "Aceite, recuse ou cancele a primeira sincronização deste place.",
++		["confirm.scriptsWarning"] = "Atenção: esta alteração removeria %d scripts do Studio. Confira a lista; na dúvida, cancele.",
++
++		["changes.title"] = "Alterações",
++		["changes.show"] = "Ver as alterações",
++		["changes.hide"] = "Ocultar as alterações",
++		["changes.syncTitle"] = "Sincronização",
++		["changes.applied"] = "%d alterações aplicadas",
++		["changes.failed"] = ", %d com falha",
++
++		["error.ok"] = "OK",
++		["error.dismissTip"] = "Fechar a mensagem",
++		["error.noAnswer"] = "O Atelier não está respondendo. Abra o Atelier e seu projeto e tente de novo.",
++
++		["time.justNow"] = "agora mesmo",
++		["time.seconds"] = "há %d s",
++		["time.year"] = "há %d ano",
++		["time.years"] = "há %d anos",
++		["time.month"] = "há %d mês",
++		["time.months"] = "há %d meses",
++		["time.week"] = "há %d semana",
++		["time.weeks"] = "há %d semanas",
++		["time.day"] = "há %d dia",
++		["time.days"] = "há %d dias",
++		["time.hour"] = "há %d hora",
++		["time.hours"] = "há %d horas",
++		["time.minute"] = "há %d minuto",
++		["time.minutes"] = "há %d minutos",
++
++		["undo.text"] = "Você desfez “%s”.\nSe não era a intenção, refaça.",
++		["undo.redo"] = "Refazer",
++		["reconnect.found"] = "Reconectando ao projeto “%s”…",
++		["reminder.serving"] = "O projeto “%s” está disponível em %s:%s.\nVocê quer se conectar?",
++		["reminder.prior"] = "Você sincronizou o projeto “%s” com este place %s.\nAbra-o no Atelier para se conectar de novo.",
++		["reminder.forget"] = "Esquecer",
++
++		["import.offer"] = "Atelier: enviar os scripts deste place para o projeto “%s”? Seu place não será alterado.",
++		["import.button"] = "Importar",
++		["import.sending"] = "Enviando os scripts para o Atelier…",
++		["import.skipped"] = " Não enviados (veja o Output): %s.",
++		["import.incomplete"] = "Não foi possível enviar %s (veja o Output). Nada foi importado: tente de novo.",
++		["import.done"] = "%d scripts enviados. O Atelier está preparando o projeto e depois este place vai se conectar sozinho.%s",
++		["import.failed"] = "Não foi possível importar: %s",
++		["import.bridgeError"] = "a ponte respondeu %d: %s",
++
++		["link.button"] = "Vincular",
++		["hint.closed"] = "O Atelier está fechado. Abra o Atelier e seu projeto: este place vai se reconectar sozinho.",
++		["hint.requested"] = "O Atelier pede para conectar este place ao projeto “%s”.",
++		["offer.requested"] = "Atelier: conectar este place ao projeto “%s”? O código dele será sincronizado aqui.",
++		["hint.linkedNotOpen"] = "Este place está vinculado ao projeto “%s”. Abra esse projeto no Atelier e ele vai se conectar sozinho.",
++		["hint.openProject"] = "Abra seu projeto no Atelier e clique em “Conectar Studio”.",
++		["offer.relink"] = "Este place está vinculado ao projeto “%s”, que não está aberto no Atelier. Vincular ao projeto “%s” em vez disso?",
++		["offer.link"] = "Atelier: vincular este place ao projeto “%s”? O código dele será sincronizado aqui automaticamente.",
++		["hint.linkedOther"] = "Vinculado a “%s” (não está aberto). Projeto aberto: “%s”.",
++		["hint.oneOpen"] = "Projeto aberto no Atelier: “%s”. Clique em “Vincular” para conectar este place.",
++		["hint.several"] = "Há vários projetos abertos no Atelier: clique em “Conectar Studio” no projeto certo.",
++
++		["sync.locked"] = "Não é possível sincronizar: %s já está sincronizando este place",
++		["sync.connecting"] = "Conectando ao projeto…",
++		["sync.connected"] = "Conectado ao projeto “%s” (%s).",
++		["sync.atelierClosed"] = "O Atelier foi fechado. Abra de novo e a sincronização volta sozinha.",
++		["sync.stopped"] = "Sincronização parada.",
++		["sync.computing"] = "Calculando as alterações…",
++
++		["bridge.recordInsert"] = "Atelier: inserir um asset",
++		["bridge.recordAgent"] = "Atelier: ação do agente",
++	},
++}
++
++AtelierI18n.STRINGS = STRINGS
++
++local function isKnown(lang): boolean
++	return type(lang) == "string" and STRINGS[lang] ~= nil
++end
++
++-- Langue courante : la dernière donnée par Atelier (gardée dans les réglages), sinon anglais.
++function AtelierI18n.language(): string
++	local saved = Settings:get("language")
++	return if isKnown(saved) then saved else "en"
++end
++
++-- Appelée avec le `lang` de l'annuaire quand Atelier répond. Ne touche au disque
++-- (et ne redessine l'interface) que si la langue change.
++function AtelierI18n.setLanguage(lang: any)
++	if isKnown(lang) and Settings:get("language") ~= lang then
++		Settings:set("language", lang)
++	end
++end
++
++function AtelierI18n.locale(): string
++	return LOCALES[AtelierI18n.language()] or "en-us"
++end
++
++-- Texte de la clé dans la langue courante (repli : anglais, puis la clé elle-même),
++-- formaté comme string.format avec les arguments donnés.
++function AtelierI18n.t(key: string, ...: any): string
++	local text = STRINGS[AtelierI18n.language()][key] or STRINGS.en[key]
++	if text == nil then
++		return key
++	end
++	if select("#", ...) > 0 then
++		local ok, formatted = pcall(string.format, text, ...)
++		if ok then
++			return formatted
++		end
++	end
++	return text
++end
++
++-- Appelle `callback(lang)` quand la langue change ; renvoie la fonction de désinscription.
++function AtelierI18n.onChanged(callback: (string) -> ()): () -> ()
++	return Settings:onChanged("language", callback)
++end
++
++return AtelierI18n
+diff --git a/plugin/src/Config.lua b/plugin/src/Config.lua
+index 8897996..e1b1a0f 100644
+--- a/plugin/src/Config.lua
++++ b/plugin/src/Config.lua
+@@ -22,6 +22,6 @@ return strict("Config", {
+ 	version = realVersion,
+ 	expectedServerVersionString = ("%d.%d or newer"):format(realVersion[1], realVersion[2]),
+ 	protocolVersion = 5,
+-	defaultHost = "localhost",
++	defaultHost = "127.0.0.1",
+ 	defaultPort = "34872",
+ })
+diff --git a/plugin/src/Settings.lua b/plugin/src/Settings.lua
+index 64f3224..39adb7b 100644
+--- a/plugin/src/Settings.lua
++++ b/plugin/src/Settings.lua
+@@ -12,12 +12,12 @@ local Roact = require(Packages.Roact)
+ local defaultSettings = {
+ 	openScriptsExternally = false,
+ 	twoWaySync = false,
+-	autoReconnect = false,
++	autoReconnect = true, -- Atelier : reconnexion automatique activée de base
+ 	showNotifications = true,
+ 	enableSyncFallback = true,
+-	syncReminderMode = "Notify" :: "None" | "Notify" | "Fullscreen",
++	syncReminderMode = "None" :: "None" | "Notify" | "Fullscreen", -- Atelier gère la connexion
+ 	syncReminderPolling = true,
+-	checkForUpdates = true,
++	checkForUpdates = false, -- Atelier met le plugin à jour lui-même
+ 	checkForPrereleases = false,
+ 	autoConnectPlaytestServer = false,
+ 	confirmationBehavior = "Initial" :: "Never" | "Initial" | "Large Changes" | "Unlisted PlaceId",
+@@ -27,8 +27,14 @@ local defaultSettings = {
+ 	logLevel = "Info",
+ 	timingLogsEnabled = false,
+ 	priorEndpoints = {},
++	-- Atelier : dernière langue donnée par l'app ("en", "fr", "es", "pt"), "" si inconnue.
++	language = "",
+ }
+ 
++-- Atelier : préfixe propre, pour ne pas reprendre les réglages enregistrés par le
++-- plugin Rojo d'origine (les plugins locaux partagent le même stockage).
++local PREFIX = "Atelier_"
++
+ local Settings = {}
+ 
+ Settings._values = table.clone(defaultSettings)
+@@ -37,11 +43,11 @@ Settings._bindings = {}
+ 
+ if plugin then
+ 	for name, defaultValue in pairs(Settings._values) do
+-		local savedValue = plugin:GetSetting("Rojo_" .. name)
++		local savedValue = plugin:GetSetting(PREFIX .. name)
+ 
+ 		if savedValue == nil then
+ 			-- plugin:SetSetting hits disc instead of memory, so it can be slow. Spawn so we don't hang.
+-			task.spawn(plugin.SetSetting, plugin, "Rojo_" .. name, defaultValue)
++			task.spawn(plugin.SetSetting, plugin, PREFIX .. name, defaultValue)
+ 			Settings._values[name] = defaultValue
+ 		else
+ 			Settings._values[name] = savedValue
+@@ -66,7 +72,7 @@ function Settings:set(name, value)
+ 
+ 	if plugin then
+ 		-- plugin:SetSetting hits disc instead of memory, so it can be slow. Spawn so we don't hang.
+-		task.spawn(plugin.SetSetting, plugin, "Rojo_" .. name, value)
++		task.spawn(plugin.SetSetting, plugin, PREFIX .. name, value)
+ 	end
+ 
+ 	if self._updateListeners[name] then
+diff --git a/plugin/src/soundPlayer.lua b/plugin/src/soundPlayer.lua
+index 3259272..0c45e5b 100644
+--- a/plugin/src/soundPlayer.lua
++++ b/plugin/src/soundPlayer.lua
+@@ -3,10 +3,10 @@ local plugin = plugin or script:FindFirstAncestorWhichIsA("Plugin")
+ local widget = nil
+ if plugin then
+ 	widget = plugin:CreateDockWidgetPluginGui(
+-		"Rojo_soundPlayer",
++		"Atelier_soundPlayer",
+ 		DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Float, false, true, 10, 10, 10, 10)
+ 	)
+-	widget.Name = "Rojo_soundPlayer"
++	widget.Name = "Atelier_soundPlayer"
+ 	widget.Title = "Rojo Sound Player"
+ end
+ 
+diff --git a/plugin/src/timeUtil.lua b/plugin/src/timeUtil.lua
+index 280f72e..c43966b 100644
+--- a/plugin/src/timeUtil.lua
++++ b/plugin/src/timeUtil.lua
+@@ -1,26 +1,29 @@
++local t = require(script.Parent.AtelierI18n).t
++
+ local timeUtil = {}
+ 
+ timeUtil.AGE_UNITS = table.freeze({
+-	{ 31556909, "year" },
+-	{ 2629743, "month" },
+-	{ 604800, "week" },
+-	{ 86400, "day" },
+-	{ 3600, "hour" },
+-	{ 60, "minute" },
++	-- Atelier : clés de texte (singulier, pluriel) dans la langue de l'app.
++	{ 31556909, "time.year", "time.years" },
++	{ 2629743, "time.month", "time.months" },
++	{ 604800, "time.week", "time.weeks" },
++	{ 86400, "time.day", "time.days" },
++	{ 3600, "time.hour", "time.hours" },
++	{ 60, "time.minute", "time.minutes" },
+ })
+ 
+ function timeUtil.elapsedToText(elapsed: number): string
+ 	if elapsed < 3 then
+-		return "just now"
++		return t("time.justNow")
+ 	end
+ 
+-	local ageText = string.format("%d seconds ago", elapsed)
++	local ageText = t("time.seconds", elapsed)
+ 
+ 	for _, UnitData in timeUtil.AGE_UNITS do
+-		local UnitSeconds, UnitName = UnitData[1], UnitData[2]
++		local UnitSeconds, UnitKey, UnitPluralKey = UnitData[1], UnitData[2], UnitData[3]
+ 		if elapsed > UnitSeconds then
+ 			local c = math.floor(elapsed / UnitSeconds)
+-			ageText = string.format("%d %s%s ago", c, UnitName, c > 1 and "s" or "")
++			ageText = t(if c > 1 then UnitPluralKey else UnitKey, c)
+ 			break
+ 		end
+ 	end
+-- 
+2.42.0.windows.2
+
+
+From c41debf579c8f03006c11b930f629e5f34cc6052 Mon Sep 17 00:00:00 2001
+From: Atelier <atelier@localhost>
+Date: Thu, 3 Dec 2026 00:13:34 +0100
+Subject: [PATCH 2/4] Atelier Sync: directory discovery, place linking and
+ script import modules
+
+---
+ plugin/src/Atelier.lua       | 136 ++++++++++++++++++++++++++++++++
+ plugin/src/AtelierImport.lua | 146 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 282 insertions(+)
+ create mode 100644 plugin/src/Atelier.lua
+ create mode 100644 plugin/src/AtelierImport.lua
+
+diff --git a/plugin/src/Atelier.lua b/plugin/src/Atelier.lua
+new file mode 100644
+index 0000000..58c338c
+--- /dev/null
++++ b/plugin/src/Atelier.lua
+@@ -0,0 +1,136 @@
++--[[
++	Atelier Sync : ajouts d'Atelier au plugin Rojo (fork, MPL 2.0).
++
++	- Une place est « liée » à un projet Atelier par un attribut sur Workspace
++	  (le nom du projet servi par Rojo). Le lien est gardé dans la place.
++	- À l'ouverture d'une place liée, le plugin cherche le serveur du projet sur
++	  les ports d'Atelier et s'y connecte seul, sans confirmation.
++	- La toute première liaison passe par la confirmation habituelle de Rojo, qui
++	  montre ce qui va changer : c'est le garde-fou contre l'écrasement d'une
++	  place qui contient déjà du travail.
++]]
++
++local Rojo = script:FindFirstAncestor("Rojo")
++local Packages = Rojo.Packages
++
++local Promise = require(Packages.Promise)
++local Log = require(Packages.Log)
++
++local AtelierI18n = require(script.Parent.AtelierI18n)
++local t = AtelierI18n.t
++
++local HttpService = game:GetService("HttpService")
++
++local Atelier = {}
++
++Atelier.LINK_ATTRIBUTE = "AtelierProject"
++-- Id du projet (stable même si le projet est renommé) ; le nom reste en secours.
++Atelier.LINK_ID_ATTRIBUTE = "AtelierProjectId"
++Atelier.HOST = "127.0.0.1"
++-- Atelier attribue les ports à partir de 34872, un par projet ouvert.
++Atelier.FIRST_PORT = 34872
++Atelier.PORT_COUNT = 16
++
++function Atelier.linkedProject(): string?
++	local value = workspace:GetAttribute(Atelier.LINK_ATTRIBUTE)
++	return if type(value) == "string" and #value > 0 then value else nil
++end
++
++function Atelier.linkedProjectId(): string?
++	local value = workspace:GetAttribute(Atelier.LINK_ID_ATTRIBUTE)
++	return if type(value) == "string" and #value > 0 then value else nil
++end
++
++function Atelier.link(projectName: string, projectId: string?)
++	if Atelier.linkedProject() ~= projectName or (projectId and Atelier.linkedProjectId() ~= projectId) then
++		workspace:SetAttribute(Atelier.LINK_ATTRIBUTE, projectName)
++		if projectId then
++			workspace:SetAttribute(Atelier.LINK_ID_ATTRIBUTE, projectId)
++		end
++		Log.info("Atelier: place liée au projet '{}'. Enregistre la place pour garder le lien.", projectName)
++	end
++end
++
++function Atelier.unlink()
++	workspace:SetAttribute(Atelier.LINK_ATTRIBUTE, nil)
++	workspace:SetAttribute(Atelier.LINK_ID_ATTRIBUTE, nil)
++end
++
++-- Annuaire d'Atelier : un seul port fixe liste les projets ouverts et ceux qui
++-- attendent un import. Une requête au lieu de sonder 16 ports : sous Windows, chaque
++-- port fermé fait attendre ~2 s et saturait la file réseau de Studio.
++Atelier.DIRECTORY_URL = "http://127.0.0.1:34871/atelier"
++
++-- Projets d'Atelier ({ name, port, bridge_port, open, awaiting_import }), ou nil si Atelier est fermé.
++function Atelier.directory(): { any }?
++	local ok, response = pcall(HttpService.RequestAsync, HttpService, {
++		Url = Atelier.DIRECTORY_URL,
++		Method = "GET",
++	})
++	if not ok or not response.Success then
++		return nil
++	end
++	local decoded, info = pcall(HttpService.JSONDecode, HttpService, response.Body)
++	if not decoded or type(info) ~= "table" or info.app ~= "atelier" or type(info.projects) ~= "table" then
++		return nil
++	end
++	-- La langue de l'app : le plugin parle la même (et s'en souvient sans Atelier).
++	AtelierI18n.setLanguage(info.lang)
++	return info.projects
++end
++
++-- Extrait la liste des projets ouverts depuis une réponse déjà lue de Atelier.directory().
++function Atelier.openServers(dir: { any }?): { any }?
++	if dir == nil then
++		return nil
++	end
++	local found = {}
++	for _, p in dir do
++		if p.open == true and type(p.name) == "string" and type(p.port) == "number" then
++			table.insert(found, {
++				port = tostring(p.port),
++				projectName = p.name,
++				id = if type(p.id) == "string" then p.id else nil,
++				connectRequested = p.connect_requested == true,
++			})
++		end
++	end
++	return found
++end
++
++-- Projets ouverts dans Atelier. Résout avec
++-- { { port = "34872", projectName = "...", id = "...", connectRequested = bool } }, ou nil si Atelier est fermé.
++function Atelier.scan(dir: { any }?)
++	return Promise.new(function(resolve)
++		local data = if dir ~= nil then dir else Atelier.directory()
++		resolve(Atelier.openServers(data))
++	end)
++end
++
++-- Id du projet servi sur ce port (pour lier la place par id après une connexion).
++function Atelier.idForPort(port: string): string?
++	for _, p in Atelier.directory() or {} do
++		if type(p.port) == "number" and tostring(p.port) == tostring(port) and type(p.id) == "string" then
++			return p.id
++		end
++	end
++	return nil
++end
++
++-- Message compréhensible quand le serveur ne répond pas (Atelier fermé, projet fermé).
++local CONNECTION_ERRORS = { "WebSocket", "ConnectFail", "HttpError", "Couldn't connect", "Failed ws", "timed out", "Timeout" }
++function Atelier.closedText(): string
++	return t("hint.closed")
++end
++
++function Atelier.friendlyError(details): string
++	local text = tostring(details)
++	for _, pattern in CONNECTION_ERRORS do
++		if string.find(text, pattern, 1, true) then
++			return t("error.noAnswer")
++		end
++	end
++	return text
++end
++
++return Atelier
+diff --git a/plugin/src/AtelierImport.lua b/plugin/src/AtelierImport.lua
+new file mode 100644
+index 0000000..56851c7
+--- /dev/null
++++ b/plugin/src/AtelierImport.lua
+@@ -0,0 +1,146 @@
++--[[
++	Atelier Sync : connexion d'un jeu existant (fork Rojo, MPL 2.0).
++
++	Quand Atelier attend l'import d'un jeu (projet « Connecter un jeu ouvert dans
++	Studio »), le pont du projet l'annonce sur GET /hello (port de Rojo + 1000).
++	Le plugin le propose à l'utilisateur ; s'il accepte, il exporte le contenu des
++	emplacements de scripts (un modèle .rbxm par emplacement, via
++	SerializationService) et l'envoie au pont. La place n'est pas modifiée.
++]]
++
++local HttpService = game:GetService("HttpService")
++local SerializationService = game:GetService("SerializationService")
++
++local Rojo = script:FindFirstAncestor("Rojo")
++local Log = require(Rojo.Packages.Log)
++
++local Atelier = require(script.Parent.Atelier)
++local t = require(script.Parent.AtelierI18n).t
++
++local AtelierImport = {}
++
++-- Emplacements exportés : le code du jeu. Le décor (Workspace, Lighting…) reste dans la place.
++local LOCATIONS = {
++	{ "ReplicatedStorage" },
++	{ "ReplicatedFirst" },
++	{ "ServerScriptService" },
++	{ "ServerStorage" },
++	{ "StarterGui" },
++	{ "StarterPack" },
++	{ "StarterPlayer", "StarterPlayerScripts" },
++	{ "StarterPlayer", "StarterCharacterScripts" },
++}
++
++local ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
++local CODES = {}
++for i = 1, 64 do
++	CODES[i - 1] = string.byte(ALPHABET, i)
++end
++local PAD = string.byte("=")
++
++local function base64(input: buffer): string
++	local n = buffer.len(input)
++	local out = buffer.create(((n + 2) // 3) * 4)
++	local o = 0
++	for i = 0, n - 1, 3 do
++		local a = buffer.readu8(input, i)
++		local b = if i + 1 < n then buffer.readu8(input, i + 1) else 0
++		local c = if i + 2 < n then buffer.readu8(input, i + 2) else 0
++		local v = a * 65536 + b * 256 + c
++		buffer.writeu8(out, o, CODES[bit32.extract(v, 18, 6)])
++		buffer.writeu8(out, o + 1, CODES[bit32.extract(v, 12, 6)])
++		buffer.writeu8(out, o + 2, if i + 1 < n then CODES[bit32.extract(v, 6, 6)] else PAD)
++		buffer.writeu8(out, o + 3, if i + 2 < n then CODES[bit32.extract(v, 0, 6)] else PAD)
++		o += 4
++	end
++	return buffer.tostring(out)
++end
++
++local function post(port: number, body: any)
++	local response = HttpService:RequestAsync({
++		Url = string.format("http://127.0.0.1:%d/import", port),
++		Method = "POST",
++		Headers = { ["Content-Type"] = "application/json" },
++		Body = HttpService:JSONEncode(body),
++	})
++	if not response.Success then
++		error(t("import.bridgeError", response.StatusCode, response.Body))
++	end
++end
++
++-- Projets d'Atelier qui attendent l'import d'un jeu : { { port, project } }.
++-- Accepte un résultat déjà lu de Atelier.directory() pour éviter un double poll.
++function AtelierImport.waiting(dir: { any }?): { { port: number, project: string } }
++	local data = if dir ~= nil then dir else Atelier.directory()
++	local found = {}
++	for _, p in data or {} do
++		if p.awaiting_import == true and type(p.name) == "string" and type(p.bridge_port) == "number" then
++			table.insert(found, { port = p.bridge_port, project = p.name })
++		end
++	end
++	return found
++end
++
++-- Exporte un emplacement : renvoie le nombre de scripts envoyés.
++local function exportLocation(port: number, location: { string }, container: Instance): number
++	-- Un dossier racine par emplacement : Atelier en fait src/<Service>/….
++	local root = Instance.new("Folder")
++	root.Name = location[#location]
++	local scripts = 0
++	local ok, err = pcall(function()
++		for _, child in container:GetChildren() do
++			if child.Archivable then
++				local cloned, copy = pcall(child.Clone, child)
++				if cloned and copy then
++					copy.Parent = root
++				end
++			end
++		end
++		for _, d in root:GetDescendants() do
++			if d:IsA("LuaSourceContainer") then
++				scripts += 1
++			end
++		end
++		local data = SerializationService:SerializeInstancesAsync({ root })
++		post(port, { service = table.concat(location, "."), data = base64(data) })
++	end)
++	root:Destroy()
++	if not ok then
++		error(err, 0)
++	end
++	return scripts
++end
++
++-- Exporte les emplacements de scripts vers le pont. Un emplacement en échec arrête l'import :
++-- Atelier ne reçoit pas le « terminé », reste en attente et rien n'est importé à moitié (un
++-- jeu importé sans un de ses services perdrait ce code à la première synchro). L'utilisateur
++-- peut réessayer. Renvoie le nombre de scripts envoyés.
++function AtelierImport.export(port: number): (number, { string })
++	local sent, failed = {}, {}
++	local scripts = 0
++	for _, location in LOCATIONS do
++		local key = table.concat(location, ".")
++		local container: Instance? = game:FindFirstChildOfClass(location[1]) or game:FindFirstChild(location[1])
++		if container and location[2] then
++			container = container:FindFirstChild(location[2])
++		end
++		if container then
++			local ok, result = pcall(exportLocation, port, location, container)
++			if ok then
++				scripts += result
++				table.insert(sent, key)
++			else
++				table.insert(failed, key)
++				Log.warn("Atelier: export de {} impossible : {}", key, tostring(result))
++			end
++		end
++	end
++	if #failed > 0 then
++		error(t("import.incomplete", table.concat(failed, ", ")), 0)
++	end
++	post(port, { done = true, services = sent, placeId = game.PlaceId, placeName = game.Name })
++	Log.info("Atelier: {} scripts envoyés à Atelier ({} emplacements).", scripts, #sent)
++	return scripts, failed
++end
++
++return AtelierImport
+-- 
+2.42.0.windows.2
+
+
+From 40b4bb85d0b143c7ae0d614b3f2e672aee5f0746 Mon Sep 17 00:00:00 2001
+From: Atelier <atelier@localhost>
+Date: Thu, 3 Dec 2026 00:13:34 +0100
+Subject: [PATCH 3/4] Atelier Sync: edit-mode Studio bridge with deadline
+ cancellation and safe insert_asset
+
+---
+ plugin/src/AtelierBridge.lua | 424 +++++++++++++++++++++++++++++++++++
+ 1 file changed, 424 insertions(+)
+ create mode 100644 plugin/src/AtelierBridge.lua
+
+diff --git a/plugin/src/AtelierBridge.lua b/plugin/src/AtelierBridge.lua
+new file mode 100644
+index 0000000..1f85c86
+--- /dev/null
++++ b/plugin/src/AtelierBridge.lua
+@@ -0,0 +1,424 @@
++--[[
++	Atelier Sync : pont entre les agents d'Atelier et Studio (fork Rojo, MPL 2.0).
++
++	Quand la synchro est connectée au projet (port de Rojo P), le plugin interroge
++	le pont du projet sur le port P + 1000 (GET /poll, attente longue), exécute la
++	commande reçue en mode édition et renvoie le résultat (POST /result).
++
++	Commandes : tree_query, get_properties, logs, selection_get, selection_set,
++	run_luau, insert_asset. Les tests en jeu passent par le serveur MCP officiel de
++	Roblox Studio (relayé par l'app Atelier). Aucune commande ne publie le jeu ni ne
++	touche aux autres plugins.
++]]
++
++local HttpService = game:GetService("HttpService")
++local LogService = game:GetService("LogService")
++local Selection = game:GetService("Selection")
++local ChangeHistoryService = game:GetService("ChangeHistoryService")
++local RunService = game:GetService("RunService")
++
++local Rojo = script:FindFirstAncestor("Rojo")
++local Packages = Rojo.Packages
++local Log = require(Packages.Log)
++-- Noms d'annulation visibles dans Studio, dans la langue de l'app.
++local AtelierI18n = require(script.Parent.AtelierI18n)
++
++local AtelierBridge = {}
++AtelierBridge.PORT_OFFSET = 1000
++
++-- Retrouve une instance depuis un chemin pointé (« Workspace.Map.Door »).
++local function resolve(path: string?): Instance?
++	if path == nil or path == "" or path == "game" then
++		return game
++	end
++	local current: Instance? = game
++	for segment in string.gmatch((string.gsub(path, "^game%.", "")), "[^%.]+") do
++		if current == nil then
++			return nil
++		end
++		current = current:FindFirstChild(segment)
++	end
++	return current
++end
++
++local function pathOf(inst: Instance): string
++	return if inst == game then "game" else inst:GetFullName()
++end
++
++-- Convertit une valeur Roblox en JSON lisible par l'agent.
++local function serialize(value: any, depth: number?): any
++	depth = depth or 0
++	local t = typeof(value)
++	if t == "nil" or t == "boolean" or t == "number" or t == "string" then
++		return value
++	elseif t == "Vector3" then
++		return { x = value.X, y = value.Y, z = value.Z }
++	elseif t == "Vector2" then
++		return { x = value.X, y = value.Y }
++	elseif t == "Color3" then
++		return "#" .. value:ToHex()
++	elseif t == "BrickColor" then
++		return value.Name
++	elseif t == "CFrame" then
++		local rx, ry, rz = value:ToOrientation()
++		return {
++			position = { x = value.X, y = value.Y, z = value.Z },
++			orientation = { x = math.deg(rx), y = math.deg(ry), z = math.deg(rz) },
++		}
++	elseif t == "EnumItem" then
++		return tostring(value)
++	elseif t == "Instance" then
++		return pathOf(value)
++	elseif t == "table" then
++		if (depth :: number) >= 3 then
++			return "{…}"
++		end
++		local out = {}
++		local count = 0
++		for k, v in value do
++			count += 1
++			if count > 200 then
++				out["…"] = "tronqué"
++				break
++			end
++			out[tostring(k)] = serialize(v, (depth :: number) + 1)
++		end
++		return out
++	else
++		return tostring(value)
++	end
++end
++
++-- Action annulable en cours (run_luau ou insert_asset) : si elle dépasse son délai,
++-- runWithDeadline l'arrête et ferme proprement le ChangeHistoryService recording pour
++-- ne jamais bloquer Undo/Redo dans Studio.
++local activeRun: { recording: string?, module: Instance? }? = nil
++
++local function abortActiveRun()
++	local run = activeRun
++	activeRun = nil
++	if not run then
++		return
++	end
++	if run.recording then
++		pcall(function()
++			ChangeHistoryService:FinishRecording(run.recording, Enum.FinishRecordingOperation.Cancel)
++		end)
++	end
++	if run.module then
++		pcall(function()
++			run.module:Destroy()
++		end)
++	end
++end
++
++local commands = {}
++
++function commands.tree_query(args)
++	local root = resolve(args.path)
++	if not root then
++		error("instance introuvable : " .. tostring(args.path))
++	end
++	local maxDepth = math.clamp(tonumber(args.depth) or 1, 0, 6)
++	local limit = math.clamp(tonumber(args.limit) or 200, 1, 500)
++	local className = args.className
++	local nameContains = if type(args.nameContains) == "string" then string.lower(args.nameContains) else nil
++	local results = {}
++	local function visit(inst: Instance, depth: number)
++		if #results >= limit then
++			return
++		end
++		local keep = (className == nil or inst:IsA(className))
++			and (nameContains == nil or string.find(string.lower(inst.Name), nameContains, 1, true) ~= nil)
++		if keep and inst ~= root then
++			table.insert(results, {
++				name = inst.Name,
++				className = inst.ClassName,
++				path = pathOf(inst),
++				children = #inst:GetChildren(),
++			})
++		end
++		if depth < maxDepth then
++			for _, child in inst:GetChildren() do
++				-- Certains services refusent l'accès aux plugins : on les saute.
++				pcall(visit, child, depth + 1)
++			end
++		end
++	end
++	visit(root, 0)
++	return { root = pathOf(root), count = #results, truncated = #results >= limit, items = results }
++end
++
++function commands.get_properties(args)
++	local inst = resolve(args.path)
++	if not inst then
++		error("instance introuvable : " .. tostring(args.path))
++	end
++	local props = {}
++	for _, name in args.properties or {} do
++		local ok, value = pcall(function()
++			return (inst :: any)[name]
++		end)
++		props[name] = if ok then serialize(value) else "(illisible : " .. tostring(value) .. ")"
++	end
++	return {
++		path = pathOf(inst),
++		className = inst.ClassName,
++		properties = props,
++		attributes = serialize(inst:GetAttributes()),
++	}
++end
++
++function commands.logs(args)
++	local history = LogService:GetLogHistory()
++	local limit = math.clamp(tonumber(args.limit) or 100, 1, 500)
++	local out = {}
++	for i = #history, 1, -1 do
++		local entry = history[i]
++		local kind = entry.messageType
++		if
++			not args.errorsOnly
++			or kind == Enum.MessageType.MessageError
++			or kind == Enum.MessageType.MessageWarning
++		then
++			table.insert(out, 1, { message = entry.message, type = kind.Name, timestamp = entry.timestamp })
++			if #out >= limit then
++				break
++			end
++		end
++	end
++	return out
++end
++
++function commands.selection_get()
++	local out = {}
++	for _, inst in Selection:Get() do
++		table.insert(out, { path = pathOf(inst), className = inst.ClassName })
++	end
++	return out
++end
++
++function commands.selection_set(args)
++	local list, missing = {}, {}
++	for _, p in args.paths or {} do
++		local inst = resolve(p)
++		if inst then
++			table.insert(list, inst)
++		else
++			table.insert(missing, p)
++		end
++	end
++	Selection:Set(list)
++	return { selected = #list, missing = missing }
++end
++
++-- Insère un asset publié (modèle, décalque…) ; une seule étape annulable.
++-- Le recording est suivi par activeRun afin d'être annulé proprement en cas de timeout.
++function commands.insert_asset(args)
++	local assetId = tonumber(args.assetId)
++	if not assetId then
++		error("assetId manquant")
++	end
++	local parent = resolve(args.parent or "Workspace")
++	if not parent then
++		error("parent introuvable : " .. tostring(args.parent))
++	end
++	local recording = ChangeHistoryService:TryBeginRecording(AtelierI18n.t("bridge.recordInsert"))
++	local run = { recording = recording, module = nil }
++	activeRun = run
++	local ok, container = pcall(function()
++		return game:GetService("InsertService"):LoadAsset(assetId)
++	end)
++	if not ok then
++		if activeRun == run then
++			activeRun = nil
++		end
++		if recording then
++			ChangeHistoryService:FinishRecording(recording, Enum.FinishRecordingOperation.Cancel)
++		end
++		error("chargement impossible (asset privé ou inexistant ?) : " .. tostring(container))
++	end
++	local inserted = {}
++	local insertedInstances = {}
++	for _, child in container:GetChildren() do
++		child.Parent = parent
++		table.insert(insertedInstances, child)
++		table.insert(inserted, { path = pathOf(child), className = child.ClassName })
++	end
++	container:Destroy()
++	if activeRun == run then
++		activeRun = nil
++	end
++	if recording then
++		ChangeHistoryService:FinishRecording(recording, Enum.FinishRecordingOperation.Commit)
++	end
++	Selection:Set(insertedInstances)
++	return { inserted = inserted }
++end
++
++-- Exécute du Luau en mode édition, dans un ModuleScript temporaire (les plugins
++-- n'ont pas loadstring). Les changements forment une seule étape annulable.
++function commands.run_luau(args)
++	if type(args.code) ~= "string" or args.code == "" then
++		error("code manquant")
++	end
++	local output = {}
++	local module = Instance.new("ModuleScript")
++	module.Name = "AtelierRun"
++	module.Source = "return function(print, warn)\n" .. args.code .. "\nend"
++	local function capture(prefix)
++		return function(...)
++			local parts = table.pack(...)
++			for i = 1, parts.n do
++				parts[i] = tostring(parts[i])
++			end
++			table.insert(output, prefix .. table.concat(parts, " ", 1, parts.n))
++		end
++	end
++	-- Pendant un test, l'historique d'annulation n'existe pas : pas d'enregistrement.
++	local recording = if RunService:IsEdit()
++		then ChangeHistoryService:TryBeginRecording(AtelierI18n.t("bridge.recordAgent"))
++		else nil
++	local run = { recording = recording, module = module }
++	activeRun = run
++	local ok, result = pcall(function()
++		local fn = require(module) :: any
++		return fn(capture(""), capture("⚠ "))
++	end)
++	if activeRun == run then
++		activeRun = nil
++	end
++	if recording then
++		ChangeHistoryService:FinishRecording(
++			recording,
++			if ok then Enum.FinishRecordingOperation.Commit else Enum.FinishRecordingOperation.Cancel
++		)
++	end
++	module:Destroy()
++	if not ok then
++		error(tostring(result) .. (if #output > 0 then "\nSortie :\n" .. table.concat(output, "\n") else ""))
++	end
++	return { result = serialize(result), output = output }
++end
++
++local function request(method: string, url: string, body: any?)
++	return HttpService:RequestAsync({
++		Url = url,
++		Method = method,
++		Headers = { ["Content-Type"] = "application/json" },
++		Body = if body ~= nil then HttpService:JSONEncode(body) else nil,
++	})
++end
++
++-- Exécute une commande ici (mode édition).
++local function runHere(cmd): (boolean, any)
++	local handler = commands[cmd.cmd]
++	if not handler then
++		return false, "commande inconnue : " .. tostring(cmd.cmd)
++	end
++	return pcall(handler, cmd.args or {})
++end
++
++-- Exécute une commande dans sa propre tâche, avec une échéance (délai donné par le pont).
++-- Pendant qu'elle tourne, le pont reçoit un signe de vie chaque seconde (il garde Studio
++-- « connecté » et fait patienter les commandes des autres agents). Au-delà du délai, la
++-- tâche est arrêtée (un WaitForChild sans fin ne bloque plus tous les outils Studio) et
++-- les changements en cours (run_luau / insert_asset) sont annulés.
++local function runWithDeadline(base: string, ctx: string, cmd, run: (any) -> (boolean, any)): (boolean, any)
++	local done, runOk, result = false, false, nil
++	local thread = task.spawn(function()
++		local a, b = run(cmd)
++		runOk, result, done = a, b, true
++	end)
++	local limit = math.max((tonumber(cmd.timeoutMs) or 30000) / 1000, 1)
++	local started = os.clock()
++	local lastBeat = started
++	while not done do
++		local now = os.clock()
++		if now - started > limit then
++			pcall(task.cancel, thread)
++			abortActiveRun()
++			return false,
++				string.format(
++					"Arrêté après %d s : la commande ne se terminait pas (WaitForChild sans délai, boucle sans fin ?). "
++						.. "Ses changements ont été annulés. Donne un délai à WaitForChild, ou un timeout plus long si le travail est vraiment long.",
++					math.floor(limit)
++				)
++		end
++		if now - lastBeat >= 1 then
++			lastBeat = now
++			task.spawn(pcall, request, "POST", base .. "/busy?ctx=" .. ctx, { id = cmd.id })
++		end
++		task.wait(0.1)
++	end
++	return runOk, result
++end
++
++-- Boucle d'interrogation du pont en mode édition.
++local function loop(base: string): () -> ()
++	local running = true
++	-- Réponses des dernières commandes : si le pont renvoie une commande dont la
++	-- réponse s'est perdue, on renvoie la réponse sans l'exécuter une 2e fois.
++	local recent: { [string]: any } = {}
++	local recentOrder: { string } = {}
++	task.spawn(function()
++		local announced = false
++		while running do
++			local query = string.format(
++				"/poll?place=%s&name=%s",
++				HttpService:UrlEncode(tostring(game.PlaceId)),
++				HttpService:UrlEncode(game.Name)
++			)
++			local ok, response = pcall(request, "GET", base .. query)
++			if not running then
++				break
++			end
++			if not ok or not response.Success then
++				-- Pont absent (ancienne version d'Atelier, projet en cours d'ouverture) : on réessaie.
++				announced = false
++				task.wait(3)
++				continue
++			end
++			if not announced then
++				announced = true
++				Log.info("Atelier: outils Studio disponibles pour les agents.")
++			end
++			if response.StatusCode == 200 and response.Body ~= "" then
++				local cmdOk, cmd = pcall(HttpService.JSONDecode, HttpService, response.Body)
++				if cmdOk and type(cmd) == "table" and cmd.id then
++					local reply = recent[cmd.id]
++					if reply == nil then
++						local runOk, result = runWithDeadline(base, "edit", cmd, runHere)
++						reply = if runOk
++							then { id = cmd.id, ok = true, result = result }
++							else { id = cmd.id, ok = false, error = tostring(result) }
++						recent[cmd.id] = reply
++						table.insert(recentOrder, cmd.id)
++						if #recentOrder > 20 then
++							recent[table.remove(recentOrder, 1)] = nil
++						end
++					end
++					local sent, err = pcall(request, "POST", base .. "/result", reply)
++					if not sent then
++						Log.warn("Atelier: réponse au pont impossible : {}", tostring(err))
++					end
++				end
++			end
++		end
++	end)
++	return function()
++		running = false
++	end
++end
++
++-- Mode édition : démarre la boucle du pont sur 127.0.0.1 (sans attribut polluant sur Workspace).
++function AtelierBridge.start(rojoPort: string): () -> ()
++	local port = tonumber(rojoPort)
++	if not port or RunService:IsRunning() then
++		return function() end
++	end
++	local base = string.format("http://127.0.0.1:%d", port + AtelierBridge.PORT_OFFSET)
++	return loop(base)
++end
++
++return AtelierBridge
+-- 
+2.42.0.windows.2
+
+
+From 007a463fcc763d994ce48c3259339dd2e7901291 Mon Sep 17 00:00:00 2001
+From: Atelier <atelier@localhost>
+Date: Thu, 3 Dec 2026 00:13:34 +0100
+Subject: [PATCH 4/4] Atelier Sync: App integration (single-poll directory
+ watch, safe removal confirmation, bridge lifecycle)
+
+---
+ plugin/src/App/init.lua    | 461 ++++++++++++++++++++++++++++++++-----
+ plugin/src/init.server.lua |   3 +
+ 2 files changed, 408 insertions(+), 56 deletions(-)
+
+diff --git a/plugin/src/App/init.lua b/plugin/src/App/init.lua
+index e6e4dee..445a3b3 100644
+--- a/plugin/src/App/init.lua
++++ b/plugin/src/App/init.lua
+@@ -31,6 +31,11 @@ local Page = require(script.Page)
+ local Notifications = require(script.Components.Notifications)
+ local Tooltip = require(script.Components.Tooltip)
+ local StudioPluginAction = require(script.Components.Studio.StudioPluginAction)
++local Atelier = require(Plugin.Atelier)
++local AtelierBridge = require(Plugin.AtelierBridge)
++local AtelierImport = require(Plugin.AtelierImport)
++local AtelierI18n = require(Plugin.AtelierI18n)
++local t = AtelierI18n.t
+ local StudioToolbar = require(script.Components.Studio.StudioToolbar)
+ local StudioToggleButton = require(script.Components.Studio.StudioToggleButton)
+ local StudioPluginGui = require(script.Components.Studio.StudioPluginGui)
+@@ -80,14 +85,14 @@ function App:init()
+ 			)
+ 		)
+ 		local dismissNotif = self:addNotification({
+-			text = string.format("You've undone '%s'.\nIf this was not intended, please restore.", action),
++			text = t("undo.text", action),
+ 			timeout = 10,
+ 			onClose = function()
+ 				cleanup()
+ 			end,
+ 			actions = {
+ 				Restore = {
+-					text = "Restore",
++					text = t("undo.redo"),
+ 					style = "Solid",
+ 					layoutOrder = 1,
+ 					onClick = function()
+@@ -95,7 +100,7 @@ function App:init()
+ 					end,
+ 				},
+ 				Dismiss = {
+-					text = "Dismiss",
++					text = t("common.close"),
+ 					style = "Bordered",
+ 					layoutOrder = 2,
+ 				},
+@@ -124,6 +129,11 @@ function App:init()
+ 		self:checkForUpdates()
+ 	end)
+ 
++	-- Atelier : la langue de l'app a changé, tout le panneau se redessine dans la nouvelle.
++	self.disconnectLanguageChanged = AtelierI18n.onChanged(function(language)
++		self:setState({ language = language })
++	end)
++
+ 	self:setState({
+ 		appStatus = AppStatus.NotConnected,
+ 		guiEnabled = false,
+@@ -137,24 +147,14 @@ function App:init()
+ 		toolbarIcon = Assets.Images.PluginButton,
+ 	})
+ 
+-	if RunService:IsEdit() then
+-		self:checkForUpdates()
+-
+-		self:startSyncReminderPolling()
+-		self.disconnectSyncReminderPollingChanged = Settings:onChanged("syncReminderPolling", function(enabled)
+-			if enabled then
+-				self:startSyncReminderPolling()
+-			else
+-				self:stopSyncReminderPolling()
+-			end
+-		end)
+-
+-		self:tryAutoReconnect():andThen(function(didReconnect)
+-			if not didReconnect then
+-				self:checkSyncReminder()
+-			end
+-		end)
+-	end
++	-- Atelier : une copie du plugin chargée dans un test se croit d'abord en mode édition.
++	-- La logique « édition » (reconnexion automatique…) attend donc un instant et vérifie
++	-- que le jeu ne tourne pas.
++	task.delay(3, function()
++		if RunService:IsEdit() and not RunService:IsRunning() then
++			self:startEditMode()
++		end
++	end)
+ 
+ 	if self:isAutoConnectPlaytestServerAvailable() then
+ 		self:useRunningConnectionInfo()
+@@ -173,6 +173,29 @@ function App:init()
+ 	end)
+ end
+ 
++-- Logique du mode édition (mises à jour, rappel de synchro, reconnexions automatiques).
++function App:startEditMode()
++	self:checkForUpdates()
++
++	self:startSyncReminderPolling()
++	self.disconnectSyncReminderPollingChanged = Settings:onChanged("syncReminderPolling", function(enabled)
++		if enabled then
++			self:startSyncReminderPolling()
++		else
++			self:stopSyncReminderPolling()
++		end
++	end)
++
++	self:tryAutoReconnect():andThen(function(didReconnect)
++		if not didReconnect then
++			self:checkSyncReminder()
++		end
++	end)
++
++	-- Atelier : connexion automatique de la place liée.
++	self:startAtelierWatch()
++end
++
+ function App:willUnmount()
+ 	self:endSession()
+ 
+@@ -181,11 +204,13 @@ function App:willUnmount()
+ 
+ 	self.disconnectUpdatesCheckChanged()
+ 	self.disconnectPrereleasesCheckChanged()
++	self.disconnectLanguageChanged()
+ 	if self.disconnectSyncReminderPollingChanged then
+ 		self.disconnectSyncReminderPollingChanged()
+ 	end
+ 
+ 	self:stopSyncReminderPolling()
++	self:stopAtelierWatch()
+ 
+ 	self.autoConnectPlaytestServerListener()
+ 	self:clearRunningConnectionInfo()
+@@ -246,7 +271,7 @@ function App:checkForUpdates()
+ 			timeout = 500,
+ 			actions = {
+ 				Dismiss = {
+-					text = "Dismiss",
++					text = t("common.close"),
+ 					style = "Bordered",
+ 					layoutOrder = 2,
+ 				},
+@@ -418,7 +443,7 @@ function App:tryAutoReconnect()
+ 			if serverInfo.projectName == priorSyncInfo.projectName then
+ 				Log.trace("Auto-reconnect found matching server, reconnecting...")
+ 				self:addNotification({
+-					text = `Auto-reconnect discovered project '{serverInfo.projectName}'...`,
++					text = t("reconnect.found", serverInfo.projectName),
+ 				})
+ 				self:startSession()
+ 				return true
+@@ -448,7 +473,7 @@ function App:checkSyncReminder()
+ 	self:findActiveServer()
+ 		:andThen(function(serverInfo, host, port)
+ 			self:sendSyncReminder(
+-				`Project '{serverInfo.projectName}' is serving at {host}:{port}.\nWould you like to connect?`,
++				t("reminder.serving", serverInfo.projectName, host, port),
+ 				{ "Connect", "Dismiss" }
+ 			)
+ 		end)
+@@ -460,7 +485,7 @@ function App:checkSyncReminder()
+ 
+ 				local timeSinceSync = timeUtil.elapsedToText(os.time() - priorSyncInfo.timestamp)
+ 				self:sendSyncReminder(
+-					`You synced project '{priorSyncInfo.projectName}' to this place {timeSinceSync}.\nDid you mean to run 'rojo serve' and then connect?`,
++					t("reminder.prior", priorSyncInfo.projectName, timeSinceSync),
+ 					{ "Connect", "Forget", "Dismiss" }
+ 				)
+ 			end
+@@ -521,7 +546,7 @@ function App:sendSyncReminder(message: string, shownActions: { string })
+ 		actions = {
+ 			Connect = if connectIndex
+ 				then {
+-					text = "Connect",
++					text = t("common.connect"),
+ 					style = "Solid",
+ 					layoutOrder = connectIndex,
+ 					onClick = function()
+@@ -531,7 +556,7 @@ function App:sendSyncReminder(message: string, shownActions: { string })
+ 				else nil,
+ 			Forget = if forgetIndex
+ 				then {
+-					text = "Forget",
++					text = t("reminder.forget"),
+ 					style = "Bordered",
+ 					layoutOrder = forgetIndex,
+ 					onClick = function()
+@@ -542,7 +567,7 @@ function App:sendSyncReminder(message: string, shownActions: { string })
+ 				else nil,
+ 			Dismiss = if dismissIndex
+ 				then {
+-					text = "Dismiss",
++					text = t("common.close"),
+ 					style = "Bordered",
+ 					layoutOrder = dismissIndex,
+ 					onClick = function()
+@@ -600,10 +625,233 @@ function App:useRunningConnectionInfo()
+ 	self.setPort(port)
+ end
+ 
++-- Atelier : toutes les 5 s en mode édition, si la synchro est arrêtée, interroge
++-- une seule fois l'annuaire pour la reconnexion automatique et les imports en attente.
++function App:startAtelierWatch()
++	self.atelierWatching = true
++	task.spawn(function()
++		-- Laisse le temps à une copie de test de se savoir en jeu (IsRunning).
++		task.wait(2)
++		while self.atelierWatching do
++			local status = self.state.appStatus
++			local needWatch = (status == AppStatus.NotConnected or status == AppStatus.Error)
++				and not RunService:IsRunning()
++			if needWatch then
++				local dirOk, dir = pcall(Atelier.directory)
++				if not dirOk then
++					Log.warn("Atelier: lecture de l'annuaire impossible : {}", tostring(dir))
++				else
++					-- Une erreur ne doit jamais arrêter la surveillance : on la montre et on continue.
++					local ok, err = pcall(self.atelierTick, self, dir)
++					if not ok then
++						self.atelierBusy = false
++						Log.warn("Atelier: erreur de reconnexion : {}", err)
++					end
++					local importOk, importErr = pcall(self.atelierImportTick, self, dir)
++					if not importOk then
++						Log.warn("Atelier: recherche d'import impossible : {}", importErr)
++					end
++				end
++			end
++			task.wait(5)
++		end
++	end)
++end
++
++function App:stopAtelierWatch()
++	self.atelierWatching = false
++end
++
++-- Atelier : propose d'envoyer les scripts de cette place à un projet qui attend
++-- l'import d'un jeu existant (« Connecter un jeu ouvert dans Studio »).
++function App:atelierImportTick(dir)
++	local status = self.state.appStatus
++	if (status ~= AppStatus.NotConnected and status ~= AppStatus.Error) or self.atelierImporting then
++		return
++	end
++	self.atelierImportOffered = self.atelierImportOffered or {}
++	for _, waiting in AtelierImport.waiting(dir) do
++		if not self.atelierImportOffered[waiting.project] then
++			self.atelierImportOffered[waiting.project] = true
++			self:addNotification({
++				text = t("import.offer", waiting.project),
++				timeout = 120,
++				actions = {
++					Import = {
++						text = t("import.button"),
++						style = "Solid",
++						layoutOrder = 1,
++						onClick = function()
++							self.atelierImporting = true
++							self:addNotification({ text = t("import.sending"), timeout = 10 })
++							task.spawn(function()
++								local ok, result, failed = pcall(AtelierImport.export, waiting.port)
++								self.atelierImporting = false
++								if ok then
++									-- Cette place est le jeu du projet : la connexion se fera seule ensuite.
++									Atelier.link(waiting.project)
++									local skipped = if failed and #failed > 0
++										then t("import.skipped", table.concat(failed, ", "))
++										else ""
++									self:addNotification({
++										text = t("import.done", result, skipped),
++										timeout = 20,
++									})
++								else
++									self.atelierImportOffered[waiting.project] = nil
++									Log.warn("Atelier: import impossible : {}", tostring(result))
++									self:addNotification({ text = t("import.failed", tostring(result)), timeout = 15 })
++								end
++							end)
++						end,
++					},
++					Dismiss = {
++						text = t("common.later"),
++						style = "Bordered",
++						layoutOrder = 2,
++					},
++				},
++			})
++			return
++		end
++	end
++end
++
++function App:atelierTick(dir)
++	-- Dans un test, le plugin peut se croire un instant en mode édition : jamais de
++	-- connexion automatique au projet depuis une copie de test.
++	if self.atelierPaused or RunService:IsRunning() then
++		return
++	end
++	local status = self.state.appStatus
++	if status ~= AppStatus.NotConnected and status ~= AppStatus.Error then
++		return
++	end
++	self:atelierDecide(Atelier.openServers(dir))
++end
++
++-- Connecte la place au projet donné (la confirmation de Rojo montre ce qui change si
++-- la place n'était pas encore liée).
++function App:atelierConnect(server)
++	self.atelierPendingId = server.id
++	self.setHost(Atelier.HOST)
++	self.setPort(server.port)
++	self:startSession()
++end
++
++-- Propose de lier la place à un projet, jusqu'à une réponse. La proposition revient si
++-- la situation change (autre projet ouvert, nouvelle demande depuis Atelier).
++function App:atelierOffer(server, text: string, key: string)
++	if self.atelierOfferKey == key then
++		return
++	end
++	self.atelierOfferKey = key
++	if self.atelierCloseOffer then
++		self.atelierCloseOffer()
++	end
++	self.atelierCloseOffer = self:addNotification({
++		text = text,
++		timeout = 600,
++		actions = {
++			Link = {
++				text = t("link.button"),
++				style = "Solid",
++				layoutOrder = 1,
++				onClick = function()
++					self:atelierConnect(server)
++				end,
++			},
++			Dismiss = {
++				text = t("common.later"),
++				style = "Bordered",
++				layoutOrder = 2,
++			},
++		},
++	})
++end
++
++-- Décide quoi faire avec les projets ouverts dans Atelier. Jamais silencieux : si la
++-- place ne se connecte pas seule, le panneau dit pourquoi et quoi faire.
++function App:atelierDecide(servers)
++	local function hint(text)
++		if self.state.atelierHint ~= text then
++			self:setState({ atelierHint = text })
++		end
++	end
++	if servers == nil then
++		hint(Atelier.closedText())
++		return
++	end
++	local linked = Atelier.linkedProject()
++	local linkedId = Atelier.linkedProjectId()
++
++	-- 1. La place est liée à un projet ouvert : connexion sans rien demander, sauf si
++	-- l'utilisateur vient d'annuler une synchro qui aurait retiré des objets de Studio.
++	for _, server in servers do
++		if
++			((linkedId and server.id == linkedId) or (linked and server.projectName == linked))
++			and self.atelierDeclined == server.projectName
++		then
++			hint(t("hint.declined", server.projectName))
++			self:atelierOffer(server, t("offer.declined", server.projectName), "declined:" .. (server.id or server.projectName))
++			return
++		end
++		if (linkedId and server.id == linkedId) or (linked and server.projectName == linked) then
++			Log.info("Atelier: projet « {} » retrouvé sur le port {}, reconnexion.", server.projectName, server.port)
++			self:atelierConnect(server)
++			return
++		end
++	end
++
++	-- 2. Atelier demande de connecter Studio à un projet (bouton « Connecter Studio »).
++	for _, server in servers do
++		if server.connectRequested then
++			self.setPort(server.port)
++			hint(t("hint.requested", server.projectName))
++			self:atelierOffer(
++				server,
++				t("offer.requested", server.projectName),
++				"request:" .. (server.id or server.projectName)
++			)
++			return
++		end
++	end
++
++	-- 3. Aucun projet ouvert.
++	if #servers == 0 then
++		hint(
++			if linked
++				then t("hint.linkedNotOpen", linked)
++				else t("hint.openProject")
++		)
++		return
++	end
++
++	-- 4. Un seul projet ouvert, qui n'est pas celui de la place (ou place pas liée).
++	if #servers == 1 then
++		local server = servers[1]
++		self.setPort(server.port)
++		local text = if linked
++			then t("offer.relink", linked, server.projectName)
++			else t("offer.link", server.projectName)
++		hint(
++			if linked
++				then t("hint.linkedOther", linked, server.projectName)
++				else t("hint.oneOpen", server.projectName)
++		)
++		self:atelierOffer(server, text, "single:" .. (server.id or server.projectName) .. ":" .. tostring(linked))
++		return
++	end
++
++	-- 5. Plusieurs projets ouverts : on ne devine pas, c'est Atelier qui choisit.
++	hint(t("hint.several"))
++end
++
+ function App:startSession()
++	self.atelierPaused = false
+ 	local claimedLock, priorOwner = self:claimSyncLock()
+ 	if not claimedLock then
+-		local msg = string.format("Could not sync because user '%s' is already syncing", tostring(priorOwner))
++		local msg = t("sync.locked", tostring(priorOwner))
+ 
+ 		Log.warn(msg)
+ 		self:addNotification({
+@@ -682,24 +930,45 @@ function App:startSession()
+ 				toolbarIcon = Assets.Images.PluginButton,
+ 			})
+ 			self:addNotification({
+-				text = "Connecting to session...",
++				text = t("sync.connecting"),
+ 			})
+ 		elseif status == ServeSession.Status.Connected then
+ 			self.knownProjects[details] = true
++			self.atelierWasConnected = true
++			-- Atelier : toute connexion réussie lie la place au projet, quel que soit
++			-- le chemin (confirmation, réglage, patch vide), pour les reconnexions auto.
++			-- Lien par id (stable) quand on le connaît, sinon retrouvé dans l'annuaire.
++			Atelier.link(details, self.atelierPendingId or Atelier.idForPort(port))
++			self.atelierPendingId = nil
++			self.atelierOfferKey = nil
++			if self.atelierCloseOffer then
++				self.atelierCloseOffer()
++				self.atelierCloseOffer = nil
++			end
++			-- Outils Studio des agents : le pont du projet est sur le port de Rojo + 1000.
++			if self.stopAtelierBridge then
++				self.stopAtelierBridge()
++			end
++			self.stopAtelierBridge = AtelierBridge.start(port)
+ 			self:setPriorSyncInfo(host, port, details)
+ 			self:setRunningConnectionInfo(baseUrl)
+ 
+ 			local address = ("%s:%s"):format(host, port)
+ 			self:setState({
+ 				appStatus = AppStatus.Connected,
++				atelierHint = Roact.None,
+ 				projectName = details,
+ 				address = address,
+ 				toolbarIcon = Assets.Images.PluginButtonConnected,
+ 			})
+ 			self:addNotification({
+-				text = string.format("Connected to session '%s' at %s.", details, address),
++				text = t("sync.connected", details, address),
+ 			})
+ 		elseif status == ServeSession.Status.Disconnected then
++			if self.stopAtelierBridge then
++				self.stopAtelierBridge()
++				self.stopAtelierBridge = nil
++			end
+ 			self.serveSession = nil
+ 			self:releaseSyncLock()
+ 			self:clearRunningConnectionInfo()
+@@ -713,12 +982,25 @@ function App:startSession()
+ 
+ 			-- Details being present indicates that this
+ 			-- disconnection was from an error.
+-			if details ~= nil then
++			if details ~= nil and (Atelier.linkedProject() ~= nil or self.atelierWasConnected) then
++				-- Atelier : le serveur a disparu (app fermée, projet fermé). Pas de page
++				-- d'erreur technique : on attend son retour et on se reconnecte seul.
++				Log.info("Atelier: connexion perdue ({}). Reconnexion automatique dès qu'Atelier revient.", tostring(details))
++				self:setState({
++					appStatus = AppStatus.NotConnected,
++					atelierHint = Atelier.closedText(),
++					toolbarIcon = Assets.Images.PluginButton,
++				})
++				self:addNotification({
++					text = t("sync.atelierClosed"),
++					timeout = 8,
++				})
++			elseif details ~= nil then
+ 				Log.warn("Disconnected from an error: {}", details)
+ 
+ 				self:setState({
+ 					appStatus = AppStatus.Error,
+-					errorMessage = tostring(details),
++					errorMessage = Atelier.friendlyError(details),
+ 					toolbarIcon = Assets.Images.PluginButtonWarning,
+ 				})
+ 				self:addNotification({
+@@ -731,7 +1013,7 @@ function App:startSession()
+ 					toolbarIcon = Assets.Images.PluginButton,
+ 				})
+ 				self:addNotification({
+-					text = "Disconnected from session.",
++					text = t("sync.stopped"),
+ 					timeout = 10,
+ 				})
+ 			end
+@@ -739,18 +1021,69 @@ function App:startSession()
+ 	end)
+ 
+ 	serveSession:setConfirmCallback(function(instanceMap, patch, serverInfo)
+-		if PatchSet.isEmpty(patch) then
++		-- Atelier : scripts que ce changement retirerait de Studio (descendants compris).
++		-- Une synchro qui servirait un dossier vide ne doit jamais effacer le jeu sans accord.
++		local lostScripts = 0
++		-- Objets qui ne sont pas des scripts (RemoteEvent, dossier, valeur, modèle…), absents des
++		-- fichiers du projet : le plus souvent ajoutés à la main dans Studio. Les retirer sans
++		-- demander effacerait le travail de l'utilisateur (A8) : la synchro demande toujours.
++		local lostObjects = {}
++		pcall(function()
++			for _, item in patch.removed do
++				local inst = if typeof(item) == "Instance" then item else instanceMap.fromIds[item]
++				if inst then
++					if inst:IsA("LuaSourceContainer") then
++						lostScripts += 1
++					else
++						table.insert(lostObjects, inst:GetFullName())
++					end
++					for _, d in inst:GetDescendants() do
++						if d:IsA("LuaSourceContainer") then
++							lostScripts += 1
++						end
++					end
++				end
++			end
++		end)
++		local mustConfirm = lostScripts > 3 or #lostObjects > 0
++		if #lostObjects > 0 then
++			local shown = {}
++			for i = 1, math.min(#lostObjects, 4) do
++				table.insert(shown, lostObjects[i])
++			end
++			if #lostObjects > 4 then
++				table.insert(shown, "…")
++			end
++			self:addNotification({ text = t("confirm.lostObjects", #lostObjects, table.concat(shown, ", ")), timeout = 30 })
++		end
++
++		-- Atelier : une place déjà liée à ce projet se synchronise sans confirmation,
++		-- sauf si elle perdrait des scripts.
++		if Atelier.linkedProject() == serverInfo.projectName and not mustConfirm then
++			Log.trace("Accepting patch without confirmation because the place is linked to this Atelier project")
++			return "Accept"
++		end
++		if mustConfirm then
++			Log.warn(
++				"Atelier: ce changement retirerait {} scripts et {} autres objets de Studio : confirmation demandée.",
++				lostScripts,
++				#lostObjects
++			)
++		end
++
++		if not mustConfirm and PatchSet.isEmpty(patch) then
+ 			Log.trace("Accepting patch without confirmation because it is empty")
++			Atelier.link(serverInfo.projectName)
+ 			return "Accept"
+ 		end
+ 
+ 		-- Play solo auto-connect does not require confirmation
+-		if self:isAutoConnectPlaytestServerAvailable() then
++		if not mustConfirm and self:isAutoConnectPlaytestServerAvailable() then
+ 			Log.trace("Accepting patch without confirmation because play solo auto-connect is enabled")
+ 			return "Accept"
+ 		end
+ 
+-		local confirmationBehavior = Settings:get("confirmationBehavior")
++		local confirmationBehavior = if mustConfirm then "Always" else Settings:get("confirmationBehavior")
+ 		if confirmationBehavior == "Initial" then
+ 			-- Only confirm if we haven't synced this project yet this session
+ 			if self.knownProjects[serverInfo.projectName] then
+@@ -802,7 +1135,7 @@ function App:startSession()
+ 		end
+ 
+ 		self:setState({
+-			connectingText = "Computing diff view...",
++			connectingText = t("sync.computing"),
+ 		})
+ 		self:setState({
+ 			appStatus = AppStatus.Confirming,
+@@ -814,14 +1147,26 @@ function App:startSession()
+ 		})
+ 
+ 		self:addNotification({
+-			text = string.format(
+-				"Please accept%sor abort the initializing sync session.",
+-				Settings:get("twoWaySync") and ", reject, " or " "
+-			),
+-			timeout = 7,
++			text = if mustConfirm
++				then t("confirm.scriptsWarning", lostScripts)
++				elseif Settings:get("twoWaySync") then t("confirm.promptTwoWay")
++				else t("confirm.prompt"),
++			timeout = if mustConfirm then 20 else 7,
+ 		})
+ 
+-		return self.confirmationEvent:Wait()
++		local decision = self.confirmationEvent:Wait()
++		if decision == "Accept" then
++			-- Première liaison acceptée : les prochaines connexions seront automatiques.
++			Atelier.link(serverInfo.projectName)
++			self.atelierDeclined = nil
++		elseif decision == "Abort" then
++			-- Annulé : plus de reconnexion automatique pour ce projet (sinon la même demande
++			-- revient en boucle). On réinitialise atelierOfferKey pour que la notification
++			-- « synchro en pause » puisse réapparaître après un second « Annuler ».
++			self.atelierDeclined = serverInfo.projectName
++			self.atelierOfferKey = nil
++		end
++		return decision
+ 	end)
+ 
+ 	serveSession:start()
+@@ -835,11 +1180,14 @@ function App:endSession()
+ 	end
+ 
+ 	Log.trace("Disconnecting session")
++	-- Déconnexion voulue : pas de reconnexion automatique avant le prochain « Connect ».
++	self.atelierPaused = true
+ 
+ 	self.serveSession:stop()
+ 	self.serveSession = nil
+ 	self:setState({
+ 		appStatus = AppStatus.NotConnected,
++		atelierHint = Roact.None,
+ 	})
+ 
+ 	if self.cleanupPrecommit ~= nil then
+@@ -853,7 +1201,7 @@ function App:endSession()
+ end
+ 
+ function App:render()
+-	local pluginName = "Rojo " .. Version.display(Config.version)
++	local pluginName = "Atelier Sync"
+ 
+ 	local function createPageElement(appStatus, additionalProps)
+ 		additionalProps = additionalProps or {}
+@@ -899,6 +1247,7 @@ function App:render()
+ 					Tooltips = e(Tooltip.Container, nil),
+ 
+ 					NotConnectedPage = createPageElement(AppStatus.NotConnected, {
++						hint = self.state.atelierHint,
+ 						host = self.host,
+ 						onHostChange = self.setHost,
+ 						port = self.port,
+@@ -994,9 +1343,9 @@ function App:render()
+ 			}),
+ 
+ 			toggleAction = e(StudioPluginAction, {
+-				name = "RojoConnection",
+-				title = "Rojo: Connect/Disconnect",
+-				description = "Toggles the server for a Rojo sync session",
++				name = "AtelierConnection",
++				title = t("action.toggleTitle"),
++				description = t("action.toggleDesc"),
+ 				icon = Assets.Images.PluginButton,
+ 				bindable = true,
+ 				onTriggered = function()
+@@ -1011,9 +1360,9 @@ function App:render()
+ 			}),
+ 
+ 			connectAction = e(StudioPluginAction, {
+-				name = "RojoConnect",
+-				title = "Rojo: Connect",
+-				description = "Connects the server for a Rojo sync session",
++				name = "AtelierConnect",
++				title = t("action.connectTitle"),
++				description = t("action.connectDesc"),
+ 				icon = Assets.Images.PluginButton,
+ 				bindable = true,
+ 				onTriggered = function()
+@@ -1024,9 +1373,9 @@ function App:render()
+ 			}),
+ 
+ 			disconnectAction = e(StudioPluginAction, {
+-				name = "RojoDisconnect",
+-				title = "Rojo: Disconnect",
+-				description = "Disconnects the server for a Rojo sync session",
++				name = "AtelierDisconnect",
++				title = t("action.disconnectTitle"),
++				description = t("action.disconnectDesc"),
+ 				icon = Assets.Images.PluginButton,
+ 				bindable = true,
+ 				onTriggered = function()
+@@ -1040,8 +1389,8 @@ function App:render()
+ 				name = pluginName,
+ 			}, {
+ 				button = e(StudioToggleButton, {
+-					name = "Rojo",
+-					tooltip = "Show or hide the Rojo panel",
++					name = "Atelier Sync",
++					tooltip = t("toolbar.tooltip"),
+ 					icon = self.state.toolbarIcon,
+ 					active = self.state.guiEnabled,
+ 					enabled = true,
+diff --git a/plugin/src/init.server.lua b/plugin/src/init.server.lua
+index c14487f..8979027 100644
+--- a/plugin/src/init.server.lua
++++ b/plugin/src/init.server.lua
+@@ -25,6 +25,9 @@ plugin.Unloading:Connect(function()
+ 	Roact.unmount(tree)
+ end)
+ 
++-- Atelier : les tests en jeu passent par le serveur MCP officiel de Roblox Studio
++-- (relayé par l'app Atelier) ; le plugin n'a rien à faire dans les copies de test.
++
+ if Config.isDevBuild then
+ 	local TestEZ = require(script.Parent.TestEZ)
+ 
+-- 
+2.42.0.windows.2
+
