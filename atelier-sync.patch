@@ -1,7 +1,7 @@
 From 3efa57c05576cd038a947ee594334e5decbec2a6 Mon Sep 17 00:00:00 2001
 From: Atelier <atelier@localhost>
 Date: Thu, 3 Dec 2026 00:13:34 +0100
-Subject: [PATCH 1/4] Atelier Sync: branding, theme, settings, 127.0.0.1
+Subject: [PATCH 1/5] Atelier Sync: branding, theme, settings, 127.0.0.1
  default and i18n (en/fr/es/pt)
 
 ---
@@ -1086,7 +1086,7 @@ index 280f72e..c43966b 100644
 From c41debf579c8f03006c11b930f629e5f34cc6052 Mon Sep 17 00:00:00 2001
 From: Atelier <atelier@localhost>
 Date: Thu, 3 Dec 2026 00:13:34 +0100
-Subject: [PATCH 2/4] Atelier Sync: directory discovery, place linking and
+Subject: [PATCH 2/5] Atelier Sync: directory discovery, place linking and
  script import modules
 
 ---
@@ -1397,7 +1397,7 @@ index 0000000..56851c7
 From 40b4bb85d0b143c7ae0d614b3f2e672aee5f0746 Mon Sep 17 00:00:00 2001
 From: Atelier <atelier@localhost>
 Date: Thu, 3 Dec 2026 00:13:34 +0100
-Subject: [PATCH 3/4] Atelier Sync: edit-mode Studio bridge with deadline
+Subject: [PATCH 3/5] Atelier Sync: edit-mode Studio bridge with deadline
  cancellation and safe insert_asset
 
 ---
@@ -1842,7 +1842,7 @@ index 0000000..1f85c86
 From 007a463fcc763d994ce48c3259339dd2e7901291 Mon Sep 17 00:00:00 2001
 From: Atelier <atelier@localhost>
 Date: Thu, 3 Dec 2026 00:13:34 +0100
-Subject: [PATCH 4/4] Atelier Sync: App integration (single-poll directory
+Subject: [PATCH 4/5] Atelier Sync: App integration (single-poll directory
  watch, safe removal confirmation, bridge lifecycle)
 
 ---
@@ -2575,6 +2575,90 @@ index c14487f..8979027 100644
  if Config.isDevBuild then
  	local TestEZ = require(script.Parent.TestEZ)
  
+-- 
+2.42.0.windows.2
+
+
+From 9ba815d58b06bc02f090d189abcfc142997221c9 Mon Sep 17 00:00:00 2001
+From: Yshuro <yshuro1080@gmail.com>
+Date: Fri, 18 Dec 2026 17:43:06 +0100
+Subject: [PATCH 5/5] Atelier Sync: use localhost instead of 127.0.0.1 for
+ Roblox Studio 0.751+
+
+---
+ plugin/src/Atelier.lua       | 4 ++--
+ plugin/src/AtelierBridge.lua | 4 ++--
+ plugin/src/AtelierImport.lua | 2 +-
+ plugin/src/Config.lua        | 2 +-
+ 4 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/plugin/src/Atelier.lua b/plugin/src/Atelier.lua
+index 58c338c..9b1f520 100644
+--- a/plugin/src/Atelier.lua
++++ b/plugin/src/Atelier.lua
+@@ -26,7 +26,7 @@ local Atelier = {}
+ Atelier.LINK_ATTRIBUTE = "AtelierProject"
+ -- Id du projet (stable même si le projet est renommé) ; le nom reste en secours.
+ Atelier.LINK_ID_ATTRIBUTE = "AtelierProjectId"
+-Atelier.HOST = "127.0.0.1"
++Atelier.HOST = "localhost"
+ -- Atelier attribue les ports à partir de 34872, un par projet ouvert.
+ Atelier.FIRST_PORT = 34872
+ Atelier.PORT_COUNT = 16
+@@ -59,7 +59,7 @@ end
+ -- Annuaire d'Atelier : un seul port fixe liste les projets ouverts et ceux qui
+ -- attendent un import. Une requête au lieu de sonder 16 ports : sous Windows, chaque
+ -- port fermé fait attendre ~2 s et saturait la file réseau de Studio.
+-Atelier.DIRECTORY_URL = "http://127.0.0.1:34871/atelier"
++Atelier.DIRECTORY_URL = "http://localhost:34871/atelier"
+ 
+ -- Projets d'Atelier ({ name, port, bridge_port, open, awaiting_import }), ou nil si Atelier est fermé.
+ function Atelier.directory(): { any }?
+diff --git a/plugin/src/AtelierBridge.lua b/plugin/src/AtelierBridge.lua
+index 1f85c86..cd130f7 100644
+--- a/plugin/src/AtelierBridge.lua
++++ b/plugin/src/AtelierBridge.lua
+@@ -411,13 +411,13 @@ local function loop(base: string): () -> ()
+ 	end
+ end
+ 
+--- Mode édition : démarre la boucle du pont sur 127.0.0.1 (sans attribut polluant sur Workspace).
++-- Mode édition : démarre la boucle du pont sur localhost (sans attribut polluant sur Workspace).
+ function AtelierBridge.start(rojoPort: string): () -> ()
+ 	local port = tonumber(rojoPort)
+ 	if not port or RunService:IsRunning() then
+ 		return function() end
+ 	end
+-	local base = string.format("http://127.0.0.1:%d", port + AtelierBridge.PORT_OFFSET)
++	local base = string.format("http://localhost:%d", port + AtelierBridge.PORT_OFFSET)
+ 	return loop(base)
+ end
+ 
+diff --git a/plugin/src/AtelierImport.lua b/plugin/src/AtelierImport.lua
+index 56851c7..fd8ea07 100644
+--- a/plugin/src/AtelierImport.lua
++++ b/plugin/src/AtelierImport.lua
+@@ -58,7 +58,7 @@ end
+ 
+ local function post(port: number, body: any)
+ 	local response = HttpService:RequestAsync({
+-		Url = string.format("http://127.0.0.1:%d/import", port),
++		Url = string.format("http://localhost:%d/import", port),
+ 		Method = "POST",
+ 		Headers = { ["Content-Type"] = "application/json" },
+ 		Body = HttpService:JSONEncode(body),
+diff --git a/plugin/src/Config.lua b/plugin/src/Config.lua
+index e1b1a0f..8897996 100644
+--- a/plugin/src/Config.lua
++++ b/plugin/src/Config.lua
+@@ -22,6 +22,6 @@ return strict("Config", {
+ 	version = realVersion,
+ 	expectedServerVersionString = ("%d.%d or newer"):format(realVersion[1], realVersion[2]),
+ 	protocolVersion = 5,
+-	defaultHost = "127.0.0.1",
++	defaultHost = "localhost",
+ 	defaultPort = "34872",
+ })
 -- 
 2.42.0.windows.2
 
